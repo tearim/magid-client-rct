@@ -27,6 +27,9 @@ interface MagidActions {
   setUserInput: (name: string, value: string) => void;
   endSession: () => Promise<void>;
   can: (command: string) => boolean;
+  // Whether the caller may use a command category ('restart', 'choose-story', 'monitor', …), as the server announced
+  // it; everything until it has (client-core 0.9.2, mayUse). A control needs can(command) and mayUse(its category).
+  mayUse: (category: string) => boolean;
   addToast: (message: string) => void;
   dismissToast: (id: string) => void;
 }
@@ -81,6 +84,7 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
     setUserInput: (name, value) => client.setUserInput(name, value),
     endSession: () => client.endSession(),
     can: (command) => client.can(command),
+    mayUse: (category) => client.mayUse(category),
 
     addToast: (message) => {
       const id = crypto.randomUUID();

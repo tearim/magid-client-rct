@@ -9,15 +9,19 @@ const SERVER = 'http://stories.test';
 const session = { 'session-id': 'sess-1', 'file-request-token': 'tok-1', 'server-name': 'Magid' };
 const menu = { menu: 'inn', 'menu-description': 'You are at the inn.', 'menu-options': [{ 'command-name': 'go', 'command-description': 'Go' }] };
 
-// Answers the session start with a session and a menu, and records the requests.
-function fakeServer() {
+// Answers the session start with a session and a menu, and records the requests. `access` is what the server says
+// about the caller (access-level, allowed-categories); an older server says nothing.
+function fakeServer(access: object = {}) {
   const urls: string[] = [];
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     urls.push(url);
-    return new Response(JSON.stringify({ responses: [session, menu] }), { status: 200 });
+    return new Response(JSON.stringify({ responses: [{ ...session, ...access }, menu] }), { status: 200 });
   }));
   return urls;
 }
+
+const resetButton = (root: ParentNode) =>
+  Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('Reset server'));
 
 async function mount(element: HTMLElement, options: Parameters<typeof mountMagid>[1]): Promise<MagidHandle> {
   let handle!: MagidHandle;
@@ -102,5 +106,27 @@ describe('mountMagid', () => {
     expect(element.shadowRoot).toBeNull();
     expect(element.querySelector('header')).not.toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.SESSION_ID)).toBe('sess-1');
+  });
+
+  it('hides the reset button when the caller may not restart', async () => {
+    fakeServer({ 'access-level': 'anon', 'allowed-categories': ['start-session', 'play', 'info'] });
+    handle = await mount(element, { mode: 'app' });
+
+    expect(element.querySelector('header')).not.toBeNull();  // precondition: the app's chrome is there
+    expect(resetButton(element)).toBeUndefined();
+  });
+
+  it('shows the reset button when the caller may restart', async () => {
+    fakeServer({ 'access-level': 'user', 'allowed-categories': ['start-session', 'play', 'restart'] });
+    handle = await mount(element, { mode: 'app' });
+
+    expect(resetButton(element)).toBeDefined();
+  });
+
+  it('shows the reset button when the server announces no categories (an older server)', async () => {
+    fakeServer();
+    handle = await mount(element, { mode: 'app' });
+
+    expect(resetButton(element)).toBeDefined();
   });
 });

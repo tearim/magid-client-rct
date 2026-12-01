@@ -14,7 +14,7 @@ import { DEFAULT_SERVER } from './embed/options';
 import styles from './App.module.css';
 
 export default function App() {
-  const { elements, isLoading, error, baseUrl, setBaseUrl, sendCommand, selectStory, resetStory, can, connected,
+  const { elements, isLoading, error, baseUrl, setBaseUrl, sendCommand, selectStory, resetStory, can, mayUse, connected,
           menuClass, sessionId, endSession, serverConnected, connectivityBlockedError } = useMagidStore();
 
   const impliedMenuClass = useImpliedClasses(menuClass);
@@ -144,7 +144,7 @@ export default function App() {
           {statusMsg && <span className={styles.statusMsg}>{statusMsg}</span>}
           {isLoading && <span className={styles.spinner} aria-label="Loading" />}
           <span className={`${styles.connDot} ${connected ? styles.connDotOn : ''}`} title={connected ? 'Connected' : 'Disconnected'} />
-          {can('reload-xml') && (
+          {can('reload-xml') && mayUse('restart') && (
             <button
               className={styles.resetBtn}
               onClick={handleResetServer}

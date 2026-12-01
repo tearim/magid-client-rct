@@ -76,7 +76,8 @@ runs against the old core (seen with 0.2.0 → 0.3.0: anchors showed as text).
 
 What the app gets from it (details in the core's `CLAUDE.md`):
 - `MagidClient`: transport (`clientType` `react`), session, scene/freshness recovery, config, detached elements, story
-  loading, one command at a time, `can(command)` from the server's `allowed-commands`, `stylesheets`/`htmlPolicy` as state.
+  loading, one command at a time, `can(command)` from the server's `allowed-commands`, `mayUse(category)` from the
+  caller's `allowed-categories` (core 0.9.2), `stylesheets`/`htmlPolicy` as state.
 - Parsed response elements (`ParsedElement`, key-driven `ELEMENT_PARSERS`), `magid:///` anchors resolved to `baseUrl`.
 - Presentation semantics: `parseMagidCss`, `getConsequentalTypingConfig`, `parseTextSegments`/`resolveCleanText`,
   `applyImpliedClasses`, `prepareDisplayText`/`truncateHtml` (sanitized HTML tree, `TAG_PROCESSORS`, image token).
@@ -150,7 +151,8 @@ take their turn the same way. `OptionsModal` holds runtime prefs
 (server URL, XML selection, toggles, volume); `ServerStatsDashboard` is an admin/debug view over
 `server-stats`. `ToastContainer` renders the store's `toasts` queue (used for out-of-sync/error
 notices, not routine narration). The Reset button, the XML picker and Server Stats are shown only when `can(…)` allows
-`reload-xml`, `set-xml` and `server-stats`.
+`reload-xml`, `set-xml` and `server-stats` **and** `mayUse(…)` allows the caller `restart`, `choose-story` and
+`monitor` (everything until the server announces its categories; older servers don't).
 
 `DetachedElement` follows the same single-source-of-truth pattern as the core's `ELEMENT_PARSERS`:
 `DETACHED_ELEMENT_RENDERERS` maps `element-type` → renderer (`input` → `InputElement`, `image` → `MagidImage`). Add new

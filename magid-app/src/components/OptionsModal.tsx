@@ -14,8 +14,9 @@ interface Props {
 
 export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onOpenStats, focusOnUrl }: Props) {
   const xmlList        = useMagidStore((s) => s.xmlList);
-  const canSelectStory = useMagidStore((s) => s.can('set-xml'));
-  const canShowStats   = useMagidStore((s) => s.can('server-stats'));
+  // the server's allowed-commands (can) and the caller's categories (mayUse) must both allow a control
+  const canSelectStory = useMagidStore((s) => s.can('set-xml') && s.mayUse('choose-story'));
+  const canShowStats   = useMagidStore((s) => s.can('server-stats') && s.mayUse('monitor'));
   const refreshXmlList = useMagidStore((s) => s.refreshXmlList);
   const selectStory    = useMagidStore((s) => s.selectStory);
   const prefs          = usePrefs();
