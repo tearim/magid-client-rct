@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { MagidRoot } from './components/MagidRoot';
+import { sceneKey } from './lib/sceneKey';
 import { WelcomePage } from './components/WelcomePage';
 import { ServerLobbyPage } from './components/ServerLobbyPage';
 import { OptionsModal } from './components/OptionsModal';
@@ -121,7 +122,7 @@ export default function App() {
         )}
         <main className={[styles.main, impliedMenuClass].filter(Boolean).join(' ')}>
           {elements.length > 0
-            ? <MagidRoot elements={elements} />
+            ? <MagidRoot key={sceneKey(elements)} elements={elements} busy={isLoading} />
             : <div className={styles.storyStatus}>{statusMsg || (isLoading ? 'Loading…' : '')}</div>}
         </main>
         <ToastContainer />
@@ -203,7 +204,7 @@ export default function App() {
 
       <main className={[styles.main, impliedMenuClass].filter(Boolean).join(' ')}>
         {elements.length > 0
-          ? <MagidRoot elements={elements} />
+          ? <MagidRoot key={sceneKey(elements)} elements={elements} busy={isLoading} />
           : isLoading
             ? null
             : serverConnected

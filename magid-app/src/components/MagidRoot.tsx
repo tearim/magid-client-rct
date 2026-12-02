@@ -45,9 +45,12 @@ export function MagidElement({ el, onVisualComplete, onNarrationComplete }: Elem
 interface Props {
   elements: ParsedElement[];
   onVisualComplete?: () => void;
+  // A command is running: the scene stays on screen until the answer replaces it (no blank pane between scenes); its
+  // buttons are disabled meanwhile (CommandButton), dimmed only when the answer takes a while (index.css).
+  busy?: boolean;
 }
 
-export function MagidRoot({ elements, onVisualComplete }: Props) {
+export function MagidRoot({ elements, onVisualComplete, busy = false }: Props) {
   const [visibleNarrationCount, setVisibleNarrationCount] = useState(1);
   const prevElementsRef = useRef(elements);
 
@@ -64,7 +67,10 @@ export function MagidRoot({ elements, onVisualComplete }: Props) {
   let queuedNarrationIndex = 0;
 
   return (
-      <div className={`magid-response-pane ${styles.responsePane}`}>
+      <div
+          className={`magid-response-pane ${styles.responsePane}${busy ? ' magid-pending' : ''}`}
+          aria-busy={busy || undefined}
+      >
         {elements.map((el, i) => {
           if (!isQueued(el)) {
             return (
