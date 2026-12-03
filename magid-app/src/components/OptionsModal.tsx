@@ -192,6 +192,8 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
           <button onClick={handleSave} className={styles.saveBtn}>Save</button>
           <button onClick={onClose} className={styles.cancelBtn}>Cancel</button>
         </div>
+
+        <p className={styles.versions}>Magid React client {__APP_VERSION__} · client core {__CORE_VERSION__}</p>
       </div>
     </div>
   );
