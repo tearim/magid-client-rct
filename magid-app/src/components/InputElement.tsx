@@ -5,8 +5,15 @@ import { useMagidStore, useMagidStoreApi } from '../store/magidStore';
 import {useDebounce} from "../hooks/useDebounce.ts";
 import { useImpliedClasses } from '../hooks/useImpliedClasses';
 
+// The engine's <input> (since 2026-12-03) also sends its `class` and `css` evaluated, as `input-class` and
+// `input-css`; @magiden/client-core's type doesn't list them yet. A server that sends only `class`/`css` still works.
+export type InputElementData = DetachedElementResponse & {
+  'input-class'?: string;
+  'input-css'?: string;
+};
+
 interface Props {
-  data: DetachedElementResponse;
+  data: InputElementData;
 }
 
 interface InputTypeProps {
@@ -43,6 +50,17 @@ const INPUT_TYPE_RENDERERS: Record<string, (props: InputTypeProps) => ReactNode>
       onChange={(e) => onChange(e.target.value)}
     />
   ),
+  // type="text-area": several lines; Enter starts a new line, it doesn't send
+  'text-area': ({ id, name, value, className, style, onChange }) => (
+    <textarea
+      id={id}
+      name={`user-input-${name}`}
+      value={value}
+      className={className}
+      style={style}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  ),
   checkbox: ({ id, name, value, className, style, onChange }) => (
     <input
       id={id}
@@ -64,7 +82,7 @@ export function InputElement({ data }: Props) {
   const storeApi = useMagidStoreApi();
   const debouncedValue = useDebounce(value, 500);
   const firstRun = useRef(true);
-  const inputClass = useImpliedClasses(data.class);
+  const inputClass = useImpliedClasses(data['input-class'] ?? data.class);
 
   const inputType = data['input-type'] ?? 'text';
   const isAsync = (data['input-async'] ?? "").toLowerCase() === 'true';
@@ -74,7 +92,8 @@ export function InputElement({ data }: Props) {
     return null;
   }
 
-  const style = data.css ? parseMagidCss(data.css) : undefined;
+  const css = data['input-css'] ?? data.css;
+  const style = css ? parseMagidCss(css) : undefined;
   const className = ['magid-input-element', inputClass].filter(Boolean).join(' ');
   const handleChange = (newValue: string) => {
     setUserInput(name, newValue)
