@@ -5,15 +5,8 @@ import { useMagidStore, useMagidStoreApi } from '../store/magidStore';
 import {useDebounce} from "../hooks/useDebounce.ts";
 import { useImpliedClasses } from '../hooks/useImpliedClasses';
 
-// The engine's <input> (since 2026-12-03) also sends its `class` and `css` evaluated, as `input-class` and
-// `input-css`; @magiden/client-core's type doesn't list them yet. A server that sends only `class`/`css` still works.
-export type InputElementData = DetachedElementResponse & {
-  'input-class'?: string;
-  'input-css'?: string;
-};
-
 interface Props {
-  data: InputElementData;
+  data: DetachedElementResponse;
 }
 
 interface InputTypeProps {
@@ -82,7 +75,7 @@ export function InputElement({ data }: Props) {
   const storeApi = useMagidStoreApi();
   const debouncedValue = useDebounce(value, 500);
   const firstRun = useRef(true);
-  const inputClass = useImpliedClasses(data['input-class'] ?? data.class);
+  const inputClass = useImpliedClasses(data.class);
 
   const inputType = data['input-type'] ?? 'text';
   const isAsync = (data['input-async'] ?? "").toLowerCase() === 'true';
@@ -92,8 +85,7 @@ export function InputElement({ data }: Props) {
     return null;
   }
 
-  const css = data['input-css'] ?? data.css;
-  const style = css ? parseMagidCss(css) : undefined;
+  const style = data.css ? parseMagidCss(data.css) : undefined;
   const className = ['magid-input-element', inputClass].filter(Boolean).join(' ');
   const handleChange = (newValue: string) => {
     setUserInput(name, newValue)

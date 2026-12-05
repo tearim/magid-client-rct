@@ -1,12 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { InputElement, type InputElementData } from './InputElement';
+import type { DetachedElementResponse } from '@magiden/client-core';
+import { InputElement } from './InputElement';
 import { magidTestInstance, withMagid } from '../test/magidTestInstance';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-function input(fields: Partial<InputElementData>): InputElementData {
+function input(fields: Partial<DetachedElementResponse>): DetachedElementResponse {
   return { detached: 'by-anchor', 'element-type': 'input', 'input-name': 'msg', 'input-type': 'text', ...fields };
 }
 
@@ -28,7 +29,7 @@ describe('InputElement', () => {
     container.remove();
   });
 
-  const render = (data: InputElementData) => act(() => root.render(withMagid(magid, <InputElement data={data} />)));
+  const render = (data: DetachedElementResponse) => act(() => root.render(withMagid(magid, <InputElement data={data} />)));
 
   it('renders a text-area as a textarea named for the reply', () => {
     render(input({ 'input-type': 'text-area' }));
@@ -50,25 +51,13 @@ describe('InputElement', () => {
     expect(magid.store.getState().userInputs.msg).toBe('line one\nline two');
   });
 
-  it('takes the evaluated input-class', () => {
-    render(input({ 'input-class': 'wide', class: '{size}' }));
-
-    expect(container.querySelector('input')?.className).toBe('magid-input-element wide');
-  });
-
-  it('falls back to class from a server that sends no input-class', () => {
+  it("takes the input's class", () => {
     render(input({ class: 'wide' }));
 
     expect(container.querySelector('input')?.className).toBe('magid-input-element wide');
   });
 
-  it('takes the evaluated input-css', () => {
-    render(input({ 'input-css': 'width: 300px', css: 'width: {w}' }));
-
-    expect(container.querySelector('input')?.style.width).toBe('300px');
-  });
-
-  it('falls back to css from a server that sends no input-css', () => {
+  it("takes the input's css", () => {
     render(input({ css: 'width: 300px' }));
 
     expect(container.querySelector('input')?.style.width).toBe('300px');
