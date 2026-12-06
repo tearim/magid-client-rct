@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchServerStats, javaHashCode } from '../api/magidClient';
 import type { ServerStats, ServerStatsSession } from '@magiden/client-core';
-import { useMagidHost, useMagidStore } from '../store/magidStore';
+import { useMagidStore } from '../store/magidStore';
 import styles from './ServerStatsDashboard.module.css';
 import { MagidLogo } from './MagidLogo';
+import { useDialogFocus } from '../ui/useDialogFocus';
 
 const KNOWN_HEADER_KEYS = new Set([
   'session-count', 'session-max', 'session-ttl', 'session-short-ttl',
@@ -70,7 +71,6 @@ interface Props {
 export function ServerStatsDashboard({ baseUrl, onClose }: Props) {
   const sessionId  = useMagidStore((s) => s.sessionId);
   const endSession = useMagidStore((s) => s.endSession);
-  const { keyTarget } = useMagidHost();
   const myHash     = sessionId !== null ? javaHashCode(sessionId) : null;
   const [stats, setStats]             = useState<ServerStats | null>(null);
   const [error, setError]             = useState<string | null>(null);
@@ -101,12 +101,9 @@ export function ServerStatsDashboard({ baseUrl, onClose }: Props) {
     return () => window.clearInterval(id);
   }, [doFetch, pollSecs]);
 
-  // Close on Escape
-  useEffect(() => {
-    const handler = (e: Event) => { if ((e as KeyboardEvent).key === 'Escape') onClose(); };
-    keyTarget.addEventListener('keydown', handler);
-    return () => keyTarget.removeEventListener('keydown', handler);
-  }, [onClose, keyTarget]);
+  // a dialog: focus inside, Tab trapped, Esc closes, focus back to the opener (magid-ui-kit.md §5.11)
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, onClose);
 
   // Extra dynamic columns derived from all sessions
   const extraSessionKeys: string[] = stats
@@ -122,7 +119,7 @@ export function ServerStatsDashboard({ baseUrl, onClose }: Props) {
   const capacity = h ? h['session-count'] / h['session-max'] : 0;
 
   return (
-    <div className={`${styles.overlay} mg-chrome`}>
+    <div ref={dialogRef} className={`${styles.overlay} mg-chrome`} role="dialog" aria-modal="true" aria-label="Server stats">
       {/* Top bar */}
       <div className={styles.topbar}>
         <MagidLogo variant="plain" className={styles.titleIcon} />

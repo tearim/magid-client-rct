@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { PREF_KEYS } from '../prefs/prefHelper';
 import { useTheme } from '../ui/useTheme';
+import { useDialogFocus } from '../ui/useDialogFocus';
 import type { ThemePref } from '../ui/theme';
 import { useMagidStore, usePrefs, useUrlHistory } from '../store/magidStore';
 
@@ -26,12 +27,9 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
   const urlHistory     = useUrlHistory();
 
   const [themePref, setThemePref] = useTheme();
-  // Esc closes the dialog (magid-ui-kit.md §5.11)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  // focus inside, Tab trapped, Esc closes, focus back to the opener (magid-ui-kit.md §5.11)
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, onClose);
   const [serverAddr, setServerAddr]     = useState(() => prefs.get(PREF_KEYS.SERVER_ADDRESS, baseUrl));
   const [selectedXml, setSelectedXml]  = useState(() => prefs.get(PREF_KEYS.STORY_XML));
   const [startupArm, setStartupArm]    = useState(() => prefs.getBoolean(PREF_KEYS.STARTUP_ARM_XML));
@@ -99,7 +97,7 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
 
   return (
     <div className="mg-backdrop mg-chrome" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="mg-modal" role="dialog" aria-modal="true" aria-labelledby="mg-opt-title">
+      <div ref={dialogRef} className="mg-modal" role="dialog" aria-modal="true" aria-labelledby="mg-opt-title">
         <h2 id="mg-opt-title" className="mg-modal__title">Options</h2>
 
         <label className="mg-field">
