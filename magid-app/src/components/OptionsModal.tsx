@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { PREF_KEYS } from '../prefs/prefHelper';
-import styles from './OptionsModal.module.css';
 import { useTheme } from '../ui/useTheme';
 import type { ThemePref } from '../ui/theme';
 import { useMagidStore, usePrefs, useUrlHistory } from '../store/magidStore';
@@ -27,6 +26,12 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
   const urlHistory     = useUrlHistory();
 
   const [themePref, setThemePref] = useTheme();
+  // Esc closes the dialog (magid-ui-kit.md §5.11)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   const [serverAddr, setServerAddr]     = useState(() => prefs.get(PREF_KEYS.SERVER_ADDRESS, baseUrl));
   const [selectedXml, setSelectedXml]  = useState(() => prefs.get(PREF_KEYS.STORY_XML));
   const [startupArm, setStartupArm]    = useState(() => prefs.getBoolean(PREF_KEYS.STARTUP_ARM_XML));
@@ -93,19 +98,19 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
   };
 
   return (
-    <div className={`${styles.backdrop} mg-chrome`} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={styles.modal} role="dialog" aria-label="Options">
-        <h2 className={styles.title}>Options</h2>
+    <div className="mg-backdrop mg-chrome" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="mg-modal" role="dialog" aria-modal="true" aria-labelledby="mg-opt-title">
+        <h2 id="mg-opt-title" className="mg-modal__title">Options</h2>
 
-        <label className={styles.field}>
-          Server address
+        <label className="mg-field">
+          <span className="mg-field__label">Server address</span>
           <input
             ref={urlInputRef}
             list="magid-url-history"
             type="text"
             value={serverAddr}
             onChange={(e) => setServerAddr(e.target.value)}
-            className={styles.input}
+            className="mg-input mg-ghost"
             placeholder="http://localhost:8090"
           />
           <datalist id="magid-url-history">
@@ -125,23 +130,24 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
         </fieldset>
 
         {canSelectStory && <>
-        <label className={styles.field}>
-          <span className={styles.xmlLabel}>
-            Story XML
+        <div className="mg-field">
+          <div className="mg-row" style={{ alignItems: 'center' }}>
+            <label className="mg-field__label" htmlFor="mg-xml">Story XML</label>
             <button
-              className={styles.refreshBtn}
+              className="mg-btn mg-ghost mg-btn--icon mg-btn--neutral"
               onClick={handleRefreshXmls}
               disabled={refreshingXmls}
               title="Refresh XML list from server"
+              aria-label="Refresh XML list from server"
             >
               {refreshingXmls ? '…' : '↻'}
             </button>
-          </span>
-          <div className={styles.xmlRow}>
+          </div>
+          <div className="mg-row">
             <select
               value={selectedXml}
               onChange={(e) => setSelectedXml(e.target.value)}
-              className={styles.input}
+              id="mg-xml" className="mg-select mg-ghost"
             >
               <option value="">— none —</option>
               {(Array.isArray(xmlList) ? xmlList : []).map((x) => (
@@ -153,35 +159,35 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
             <button
               onClick={handleArmXml}
               disabled={!selectedXml || armingXml}
-              className={styles.armBtn}
+              className="mg-btn mg-btn--sm mg-ghost mg-btn--confirm"
             >
               {armingXml ? 'Arming…' : 'Arm XML'}
             </button>
           </div>
-        </label>
+        </div>
 
         {selectedXml && (
-          <p className={styles.hint}>Active XML: {selectedXml}</p>
+          <p className="mg-field__hint">Active XML: {selectedXml}</p>
         )}
 
-        <label className={styles.checkRow}>
+        <label className="mg-check">
           <input type="checkbox" checked={startupArm} onChange={(e) => setStartupArm(e.target.checked)} />
           Auto-load XML on startup
         </label>
         </>}
-        <label className={styles.checkRow}>
+        <label className="mg-check">
           <input type="checkbox" checked={ignoreTimelines} onChange={(e) => setIgnoreTimelines(e.target.checked)} />
           Ignore narration timelines
         </label>
-        <label className={styles.checkRow}>
+        <label className="mg-check">
           <input type="checkbox" checked={ignoreTextTL} onChange={(e) => setIgnoreTextTL(e.target.checked)} />
           Ignore text timelines (skip typewriter)
         </label>
-        <label className={styles.checkRow}>
+        <label className="mg-check">
           <input type="checkbox" checked={ignoreMaximize} onChange={(e) => setIgnoreMaximize(e.target.checked)} />
           Ignore maximization requests
         </label>
-        <label className={styles.checkRow}>
+        <label className="mg-check">
           <input
             type="checkbox"
             checked={debugAlwaysAllowConnectivity}
@@ -190,8 +196,8 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
           Debug mode: Always allow connectivity
         </label>
 
-        <label className={styles.field}>
-          Music volume ({Math.round(volume * 100)}%)
+        <label className="mg-field">
+          <span className="mg-field__label">Music volume ({Math.round(volume * 100)}%)</span>
           <input
             type="range"
             min={0}
@@ -199,17 +205,17 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
             step={0.01}
             value={volume}
             onChange={(e) => setVolume(parseFloat(e.target.value))}
-            className={styles.slider}
+            className="mg-slider"
           />
         </label>
 
-        <div className={styles.actions}>
-          {canShowStats && <button onClick={onOpenStats} className={styles.statsBtn}>Server Stats</button>}
-          <button onClick={handleSave} className={styles.saveBtn}>Save</button>
-          <button onClick={onClose} className={styles.cancelBtn}>Cancel</button>
+        <div className="mg-modal__actions">
+          {canShowStats && <button onClick={onOpenStats} className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral">Server Stats</button>}
+          <button onClick={handleSave} className="mg-btn mg-btn--sm mg-ghost mg-btn--confirm">Save</button>
+          <button onClick={onClose} className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral">Cancel</button>
         </div>
 
-        <p className={styles.versions}>Magid React client {__APP_VERSION__} · client core {__CORE_VERSION__}</p>
+        <p className="mg-modal__footer">Magid React client {__APP_VERSION__} · client core {__CORE_VERSION__}</p>
       </div>
     </div>
   );
