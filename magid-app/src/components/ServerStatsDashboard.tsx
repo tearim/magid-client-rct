@@ -3,6 +3,7 @@ import { fetchServerStats, javaHashCode } from '../api/magidClient';
 import type { ServerStats, ServerStatsSession } from '@magiden/client-core';
 import { useMagidHost, useMagidStore } from '../store/magidStore';
 import styles from './ServerStatsDashboard.module.css';
+import { MagidLogo } from './MagidLogo';
 
 const KNOWN_HEADER_KEYS = new Set([
   'session-count', 'session-max', 'session-ttl', 'session-short-ttl',
@@ -121,10 +122,10 @@ export function ServerStatsDashboard({ baseUrl, onClose }: Props) {
   const capacity = h ? h['session-count'] / h['session-max'] : 0;
 
   return (
-    <div className={styles.overlay}>
+    <div className={`${styles.overlay} mg-chrome`}>
       {/* Top bar */}
       <div className={styles.topbar}>
-        <span className={styles.titleIcon}>◈</span>
+        <MagidLogo variant="plain" className={styles.titleIcon} />
         <h1 className={styles.title}>Server Stats</h1>
         {fetching && <span className={styles.pulse} title="Refreshing…" />}
         <div className={styles.pollGroup}>
@@ -290,8 +291,8 @@ function SessionRow({ session: s, extraKeys, isMine, onEndSession }: SessionRowP
       </td>
       <td>
         {s['is-admin']
-          ? <span className={`${styles.badge} ${styles.badgeAdmin}`}>Admin</span>
-          : <span className={`${styles.badge} ${styles.badgeUser}`}>User</span>}
+          ? <span className="mg-badge" data-role="admin">Admin</span>
+          : <span className="mg-badge" data-role="player">User</span>}
       </td>
       <td>
         {s['is-short-lived']

@@ -1,17 +1,18 @@
+/* Server Stats on the UI kit's tokens (magid-ui-kit.md §11.3): every colour is a theme token; the layout is unchanged. */
 /* ── Colour tokens ─────────────────────────────────────────────────────── */
-.overlay { --ok:   #4caf50; --warn: #ffc107; --high: #ff9800; --crit: #f44336; }
+.overlay { --ok:   var(--mg-status-online); --warn: var(--mg-status-offline); --high: var(--mg-status-offline); --crit: var(--mg-status-error); }
 
 /* ── Full-screen overlay ────────────────────────────────────────────────── */
 .overlay {
   position: fixed;
   inset: 0;
-  background: #090916;
+  background: var(--mg-page);
   z-index: 900;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   font-family: inherit;
-  color: #dde0ee;
+  color: var(--mg-text-strong);
 }
 
 /* ── Top bar ────────────────────────────────────────────────────────────── */
@@ -21,20 +22,20 @@
   gap: 0.75rem;
   padding: 0 1.25rem;
   height: 52px;
-  background: #10102a;
-  border-bottom: 1px solid #22224a;
+  background: var(--mg-surface);
+  border-bottom: 1px solid var(--mg-line);
   flex-shrink: 0;
 }
 
 .titleIcon {
   font-size: 1.1rem;
-  color: #6a6aff;
+  color: var(--mg-action);
 }
 
 .title {
   font-size: 1rem;
   font-weight: 600;
-  color: #fff;
+  color: var(--mg-text-strong);
   margin: 0;
   flex: 1;
   letter-spacing: 0.03em;
@@ -46,7 +47,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #6a6aff;
+  background: var(--mg-action);
   animation: pulseFade 0.9s ease-in-out infinite alternate;
 }
 @keyframes pulseFade {
@@ -64,46 +65,46 @@
   padding: 0.2rem 0.55rem;
   font-size: 0.75rem;
   border-radius: 999px;
-  border: 1px solid #33335a;
+  border: 1px solid var(--mg-line);
   background: transparent;
-  color: #888aaa;
+  color: var(--mg-text-muted);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-.pollBtn:hover { background: #1e1e48; color: #ccc; }
+.pollBtn:hover { background: var(--mg-surface-head); color: var(--mg-text); }
 .pollBtnActive {
-  background: #2a2a6a;
-  color: #8888ff;
-  border-color: #4a4aaa;
+  background: var(--mg-action-fill);
+  color: var(--mg-action);
+  border-color: var(--mg-action);
 }
 
 .refreshBtn {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  border: 1px solid #33335a;
+  border: 1px solid var(--mg-line);
   background: transparent;
-  color: #888aaa;
+  color: var(--mg-text-muted);
   font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-.refreshBtn:hover:not(:disabled) { background: #1e1e48; color: #ccc; }
+.refreshBtn:hover:not(:disabled) { background: var(--mg-surface-head); color: var(--mg-text); }
 .refreshBtn:disabled { opacity: 0.35; cursor: default; }
 
 .closeBtn {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  border: 1px solid #33335a;
+  border: 1px solid var(--mg-line);
   background: transparent;
-  color: #888aaa;
+  color: var(--mg-text-muted);
   font-size: 0.9rem;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-.closeBtn:hover { background: #3a1a1a; color: #ff8888; border-color: #662222; }
+.closeBtn:hover { background: var(--mg-danger-r1); color: var(--mg-danger); border-color: var(--mg-crimson); }
 
 /* ── Scrollable content ─────────────────────────────────────────────────── */
 .content {
@@ -117,9 +118,9 @@
 
 /* ── Error banner ───────────────────────────────────────────────────────── */
 .errorBanner {
-  background: #2a0a0a;
-  border: 1px solid #6a1a1a;
-  color: #ff8888;
+  background: var(--mg-danger-r2);
+  border: 1px solid var(--mg-crimson);
+  color: var(--mg-danger);
   border-radius: 6px;
   padding: 0.65rem 1rem;
   font-size: 0.875rem;
@@ -133,8 +134,8 @@
 }
 
 .card {
-  background: #13132e;
-  border: 1px solid #22224a;
+  background: var(--mg-surface);
+  border: 1px solid var(--mg-line);
   border-radius: 10px;
   padding: 1rem 1.25rem;
   display: flex;
@@ -146,7 +147,7 @@
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #5a5a8a;
+  color: var(--mg-text-muted);
   font-weight: 600;
 }
 
@@ -154,18 +155,18 @@
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.15;
-  color: #dde0ee;
+  color: var(--mg-text-strong);
 }
 
 .cardOf {
   font-size: 1rem;
   font-weight: 400;
-  color: #5a5a8a;
+  color: var(--mg-text-muted);
 }
 
 .cardSub {
   font-size: 0.75rem;
-  color: #5a5a8a;
+  color: var(--mg-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -175,7 +176,7 @@
 .capBar {
   height: 4px;
   border-radius: 2px;
-  background: #1e1e42;
+  background: var(--mg-surface-head);
   margin: 0.35rem 0 0.1rem;
   overflow: hidden;
 }
@@ -215,7 +216,7 @@
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: #4a4a7a;
+  color: var(--mg-text-muted);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -230,14 +231,14 @@
   height: 20px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #22225a;
-  color: #9090cc;
+  background: var(--mg-action-fill);
+  color: var(--mg-action);
   font-size: 0.7rem;
   font-weight: 700;
 }
 
 .empty {
-  color: #4a4a7a;
+  color: var(--mg-text-muted);
   font-size: 0.875rem;
   padding: 1rem 0;
 }
@@ -252,8 +253,8 @@
 .kvRow {
   display: flex;
   gap: 0.75rem;
-  background: #13132e;
-  border: 1px solid #1e1e42;
+  background: var(--mg-surface);
+  border: 1px solid var(--mg-line);
   border-radius: 6px;
   padding: 0.4rem 0.75rem;
   font-size: 0.8rem;
@@ -261,20 +262,20 @@
 }
 
 .kvKey {
-  color: #5a5a8a;
+  color: var(--mg-text-muted);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .kvVal {
-  color: #aab0cc;
+  color: var(--mg-text);
   word-break: break-all;
 }
 
 /* ── Sessions table ─────────────────────────────────────────────────────── */
 .tableWrap {
   overflow-x: auto;
-  border: 1px solid #1e1e42;
+  border: 1px solid var(--mg-line);
   border-radius: 8px;
 }
 
@@ -285,8 +286,8 @@
 }
 
 .table thead tr {
-  background: #10102a;
-  border-bottom: 1px solid #22224a;
+  background: var(--mg-surface);
+  border-bottom: 1px solid var(--mg-line);
 }
 
 .table th {
@@ -295,13 +296,13 @@
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #4a4a7a;
+  color: var(--mg-text-muted);
   font-weight: 700;
   white-space: nowrap;
 }
 
 .table tbody tr {
-  border-bottom: 1px solid #14143a;
+  border-bottom: 1px solid var(--mg-line);
   transition: background 0.1s;
 }
 
@@ -310,28 +311,28 @@
 }
 
 .table tbody tr:hover {
-  background: #13132e;
+  background: var(--mg-surface);
 }
 
 .table td {
   padding: 0.6rem 0.9rem;
-  color: #bbbdcc;
+  color: var(--mg-text);
   vertical-align: middle;
 }
 
 .hashChip {
-  font-family: 'Courier New', monospace;
+  font-family: var(--mg-font-mono);
   font-size: 0.75rem;
-  color: #6a6aff;
-  background: #16163a;
-  border: 1px solid #2a2a5a;
+  color: var(--mg-action);
+  background: var(--mg-surface-head);
+  border: 1px solid var(--mg-line);
   border-radius: 4px;
   padding: 0.1rem 0.4rem;
   letter-spacing: 0.05em;
 }
 
 .filepath {
-  color: #9090cc;
+  color: var(--mg-action);
   cursor: default;
 }
 
@@ -345,36 +346,36 @@
 }
 
 .badgeAdmin {
-  background: #2a1a3a;
-  color: #cc88ff;
-  border: 1px solid #4a2a6a;
+  background: var(--mg-surface-head);
+  color: var(--mg-cat-plum-text);
+  border: 1px solid var(--mg-cat-plum);
 }
 
 .badgeUser {
-  background: #0e1e2a;
-  color: #5090aa;
-  border: 1px solid #1a3a4a;
+  background: var(--mg-surface-head);
+  color: var(--mg-action);
+  border: 1px solid var(--mg-line);
 }
 
 .badgeShort {
-  background: #2a1a0a;
-  color: #ffaa44;
-  border: 1px solid #6a3a0a;
+  background: var(--mg-surface-head);
+  color: var(--mg-warning);
+  border: 1px solid var(--mg-status-offline);
 }
 
 .muted {
-  color: #3a3a6a;
+  color: var(--mg-text-muted);
 }
 
 .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
-  color: #8a8aaa;
+  color: var(--mg-text-muted);
 }
 
 /* ── Session row — current user ─────────────────────────────────────────── */
 .myRow {
-  background: #10102e;
+  background: var(--mg-surface);
 }
 
 .meBadge {
@@ -386,9 +387,9 @@
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  background: #2a2a6a;
-  color: #8888ff;
-  border: 1px solid #4a4aaa;
+  background: var(--mg-action-fill);
+  color: var(--mg-action);
+  border: 1px solid var(--mg-action);
   vertical-align: middle;
 }
 
@@ -402,16 +403,16 @@
   padding: 0.2rem 0.6rem;
   font-size: 0.72rem;
   border-radius: 4px;
-  border: 1px solid #6a1a1a;
+  border: 1px solid var(--mg-crimson);
   background: transparent;
-  color: #cc5555;
+  color: var(--mg-danger);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
 .endSessionBtn:hover {
-  background: #2a0808;
-  color: #ff7777;
-  border-color: #aa2222;
+  background: var(--mg-danger-r2);
+  color: var(--mg-danger);
+  border-color: var(--mg-crimson);
 }
 
 .confirmInline {
@@ -419,37 +420,42 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.72rem;
-  color: #cc7777;
+  color: var(--mg-danger);
 }
 
 .confirmYes {
   padding: 0.15rem 0.5rem;
   font-size: 0.72rem;
   border-radius: 4px;
-  border: 1px solid #aa2222;
-  background: #3a0808;
-  color: #ff8888;
+  border: 1px solid var(--mg-crimson);
+  background: var(--mg-danger-r1);
+  color: var(--mg-danger);
   cursor: pointer;
 }
-.confirmYes:hover:not(:disabled) { background: #550a0a; }
+.confirmYes:hover:not(:disabled) { background: var(--mg-danger-h1); }
 .confirmYes:disabled { opacity: 0.5; cursor: default; }
 
 .confirmNo {
   padding: 0.15rem 0.5rem;
   font-size: 0.72rem;
   border-radius: 4px;
-  border: 1px solid #33335a;
+  border: 1px solid var(--mg-line);
   background: transparent;
-  color: #8888aa;
+  color: var(--mg-text-muted);
   cursor: pointer;
 }
-.confirmNo:hover:not(:disabled) { background: #1a1a3a; }
+.confirmNo:hover:not(:disabled) { background: var(--mg-surface-head); }
 .confirmNo:disabled { opacity: 0.5; cursor: default; }
 
 /* ── Footer ─────────────────────────────────────────────────────────────── */
 .footer {
   font-size: 0.72rem;
-  color: #3a3a6a;
+  color: var(--mg-text-muted);
   text-align: right;
   padding-bottom: 0.5rem;
 }
+
+/* the kit's type and mark (magid-ui-kit.md §2.1, §11.3) */
+.overlay { font-family: var(--mg-font-sans); }
+.title, .cardValue { font-family: var(--mg-font-serif); }
+.titleIcon { width: 28px; height: auto; flex: none; }
