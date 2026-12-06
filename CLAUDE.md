@@ -100,7 +100,8 @@ npm run typecheck    # app: tsc -b
 ```
 
 Inside `magid-app` the usual `npm run test|lint|test:watch` work too.
-Run tests matching a name: `npx vitest run -t "parses a menu response"`
+Run tests matching a name: `npm test -- -t "parses a menu response"`.
+`npm test` starts Vitest through `scripts/vitest.mjs`, from the project's real path: a terminal on Windows may spell the drive `c:\`, and Vitest started there directly (`npx vitest`, an IDE runner) loads itself twice and fails every suite ("reading 'config'"). Use `npm test -- <args>` to pass arguments.
 
 Default dev target server (Magid backend) is `http://localhost:8090`; the client's own dev
 server defaults to `http://localhost:5173`. The embedding example is `http://localhost:5173/examples/embed.html`
@@ -141,8 +142,11 @@ module-level singletons, so two Magids can share a page. Component tests wrap in
 ### Component/UI flow
 
 `App.tsx` decides which top-level screen to show based on store state, not routing (no router
-in this app): `WelcomePage` (no server session yet) → `ServerLobbyPage` (session established, no
-active scene) → `MagidRoot` (elements to render). With `chrome: 'story'` (embedded) it renders only `MagidRoot` (or a
+in this app). Two lobbies (owner, 2026-12-06): `WelcomePage`, the client lobby (no session: the remembered servers,
+Connect), and `ServerLobbyPage`, the server lobby (the stories to begin there: the default, the last five played, all).
+Connect without a session sets the store's `lobby`: the session's first scene waits behind the server lobby until
+▶ Begin (`beginStory`). Otherwise `MagidRoot` renders the elements. An ended session stays ended: `selectStory` opens
+no session, End session is remembered (`session.ended`) and stops the startup connect. With `chrome: 'story'` (embedded) it renders only `MagidRoot` (or a
 loading/error line), the blocked banner and toasts. `MagidRoot`/`MagidElement` dispatches
 `ParsedElement`s to focused renderers (`MenuScene`, `NarrationText`, `ImageElement`, `CommandButton`,
 `VisualFade`, `ResponsesContainer`, `DetachedElement`). `ResponsesContainer` and `MagidRoot` reveal narrations one after

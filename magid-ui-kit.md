@@ -1058,7 +1058,7 @@ describe the intended fallback, not a guarantee of version numbers.
       <button class="mg-btn mg-btn--sm mg-ghost mg-btn--confirm">Save</button>
       <button class="mg-btn mg-btn--sm mg-ghost mg-btn--neutral">Cancel</button>
     </div>
-    <p class="mg-modal__footer">Magid React client 0.2.1 · client core 0.9.4</p>
+    <p class="mg-modal__footer">Magid React client 0.3.0 · client core 0.9.5</p>
   </div>
 </div>
 ```
