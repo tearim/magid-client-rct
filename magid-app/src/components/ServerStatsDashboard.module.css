@@ -64,7 +64,7 @@
 .pollBtn {
   padding: 0.2rem 0.55rem;
   font-size: 0.75rem;
-  border-radius: 999px;
+  border-radius: var(--mg-r-pill);
   border: 1px solid var(--mg-line);
   background: transparent;
   color: var(--mg-text-muted);
@@ -81,7 +81,7 @@
 .refreshBtn {
   width: 30px;
   height: 30px;
-  border-radius: 50%;
+  border-radius: var(--mg-r-control);
   border: 1px solid var(--mg-line);
   background: transparent;
   color: var(--mg-text-muted);
@@ -96,7 +96,7 @@
 .closeBtn {
   width: 30px;
   height: 30px;
-  border-radius: 50%;
+  border-radius: var(--mg-r-control);
   border: 1px solid var(--mg-line);
   background: transparent;
   color: var(--mg-text-muted);
@@ -121,7 +121,7 @@
   background: var(--mg-danger-r2);
   border: 1px solid var(--mg-crimson);
   color: var(--mg-danger);
-  border-radius: 6px;
+  border-radius: var(--mg-r-card);
   padding: 0.65rem 1rem;
   font-size: 0.875rem;
 }
@@ -136,7 +136,7 @@
 .card {
   background: var(--mg-surface);
   border: 1px solid var(--mg-line);
-  border-radius: 10px;
+  border-radius: var(--mg-r-card);
   padding: 1rem 1.25rem;
   display: flex;
   flex-direction: column;
@@ -230,7 +230,7 @@
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--mg-r-pill);
   background: var(--mg-action-fill);
   color: var(--mg-action);
   font-size: 0.7rem;
@@ -255,7 +255,7 @@
   gap: 0.75rem;
   background: var(--mg-surface);
   border: 1px solid var(--mg-line);
-  border-radius: 6px;
+  border-radius: var(--mg-r-control);
   padding: 0.4rem 0.75rem;
   font-size: 0.8rem;
   overflow: hidden;
@@ -276,7 +276,7 @@
 .tableWrap {
   overflow-x: auto;
   border: 1px solid var(--mg-line);
-  border-radius: 8px;
+  border-radius: var(--mg-r-card);
 }
 
 .table {
@@ -326,7 +326,7 @@
   color: var(--mg-action);
   background: var(--mg-surface-head);
   border: 1px solid var(--mg-line);
-  border-radius: 4px;
+  border-radius: var(--mg-r-control);
   padding: 0.1rem 0.4rem;
   letter-spacing: 0.05em;
 }
@@ -339,7 +339,7 @@
 .badge {
   display: inline-block;
   padding: 0.1rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--mg-r-pill);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -382,7 +382,7 @@
   display: inline-block;
   margin-left: 0.4rem;
   padding: 0.05rem 0.35rem;
-  border-radius: 999px;
+  border-radius: var(--mg-r-pill);
   font-size: 0.6rem;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -402,7 +402,7 @@
 .endSessionBtn {
   padding: 0.2rem 0.6rem;
   font-size: 0.72rem;
-  border-radius: 4px;
+  border-radius: var(--mg-r-control);
   border: 1px solid var(--mg-crimson);
   background: transparent;
   color: var(--mg-danger);
@@ -426,7 +426,7 @@
 .confirmYes {
   padding: 0.15rem 0.5rem;
   font-size: 0.72rem;
-  border-radius: 4px;
+  border-radius: var(--mg-r-control);
   border: 1px solid var(--mg-crimson);
   background: var(--mg-danger-r1);
   color: var(--mg-danger);
@@ -438,7 +438,7 @@
 .confirmNo {
   padding: 0.15rem 0.5rem;
   font-size: 0.72rem;
-  border-radius: 4px;
+  border-radius: var(--mg-r-control);
   border: 1px solid var(--mg-line);
   background: transparent;
   color: var(--mg-text-muted);

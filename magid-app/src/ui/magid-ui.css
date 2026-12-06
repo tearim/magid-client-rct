@@ -107,10 +107,11 @@
 }
 
 :root {
-  --mg-r-control: 2px 2px 12px 2px;  /* buttons, inputs, selects, UID chips */
-  --mg-r-pill:    3px 3px 10px 3px;  /* chips, role pills, badges */
-  --mg-r-card:    3px 3px 18px 3px;  /* cards, tables, panels */
-  --mg-r-modal:   4px 4px 28px 4px;  /* modals, large surfaces */
+  /* the Jaw, owner's refinement 2026-12-07: the top-left a little rounder than the top-right */
+  --mg-r-control: 4px 2px 12px 2px;  /* buttons, inputs, selects, UID chips */
+  --mg-r-pill:    5px 3px 10px 3px;  /* chips, role pills, badges */
+  --mg-r-card:    6px 3px 18px 3px;  /* cards, tables, panels */
+  --mg-r-modal:   8px 4px 28px 4px;  /* modals, large surfaces */
   --mg-r-round:   50%;               /* avatars, status dots, logo frame: ALWAYS round */
 }
 
