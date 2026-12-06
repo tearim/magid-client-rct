@@ -8,6 +8,22 @@ This project mirrors an earlier JavaFX desktop client and is designed to make Ma
 >
 > The Magid server is not yet publicly available, so production deployment/running is not a primary focus yet.
 
+## What's new in 0.3.0
+
+A major design overhaul, bugfixes and new features (on `@magiden/client-core` 0.9.5):
+
+- **The Magid UI kit** (`magid-app/src/ui/magid-ui.css`, brief in [`magid-ui-kit.md`](magid-ui-kit.md)): light, dark
+  and system themes (Options), the mem-cat logo, self-hosted fonts (also in embedded instances), icons and a web
+  manifest. A story's own CSS still wins over the client's defaults.
+- **Two lobbies:** the client lobby (welcome page) lists the servers you connected to before; Connect lands in the
+  server lobby, which lists its stories (the default one, the last five played there, all of them), each with
+  ▶ Begin. Options: Arm (set the story in the current session) and ▶ Begin (connect if needed, set it, start it).
+- **The header:** Restart story (was "Reset server"); Connect reads Refresh while there is a session.
+- **An ended session stays ended:** after End session the client connects again only when you ask it to.
+- **Shared links** may name the server: `?magidServer=/magid` (or an absolute URL); see "Run in development".
+- **Fixes:** server errors show the server's own message instead of "Cannot synchronize"; readable Server Stats
+  for limits the server withholds; dialogs keep keyboard focus; tests run from any spelling of the Windows drive.
+
 ## What this repository contains
 
 - **`magid-app/`** — the actual React + TypeScript application (Vite-based)
@@ -35,11 +51,20 @@ This React client is the web counterpart of the JavaFX client and follows the sa
 
 ### Component flow (`magid-app/src/components`)
 
-- `App.tsx` is the shell: options access, status feedback, and initial connection/bootstrap flow.
+- `App.tsx` is the shell: header, status feedback, the startup, and which screen shows: `WelcomePage` (the client
+  lobby: servers), `ServerLobbyPage` (the server lobby: stories) or `MagidRoot` (the story).
+- `ServerStatsDashboard.tsx` shows the server's statistics (for moderators and admins).
 - `MagidRoot.tsx` is the central dispatcher that maps parsed protocol elements to concrete UI components.
 - `ResponsesContainer.tsx` preserves server response order and handles blocking visual transitions before unlocking later elements.
 - `MenuScene.tsx`, `NarrationText.tsx`, `CommandButton.tsx`, and `VisualFade.tsx` are focused renderers for protocol element types.
-- `OptionsModal.tsx` manages runtime client preferences (server URL, XML selection, toggles, volume).
+- `OptionsModal.tsx` manages runtime client preferences (server URL, theme, story selection with Arm and ▶ Begin,
+  toggles, volume).
+
+### UI kit and embedding (`magid-app/src/ui`, `magid-app/src/embed`)
+
+- `magid-ui.css` holds the kit's tokens and components (`mg-` classes); `theme.ts` applies and follows the theme,
+  `fonts.ts` declares the fonts on the page, `useDialogFocus` keeps keyboard focus in a dialog.
+- `mountMagid` mounts the app or an embedded story into any element (see "Embedding Magid in a page").
 
 ### Hooks (`magid-app/src/hooks`)
 
@@ -49,8 +74,9 @@ This React client is the web counterpart of the JavaFX client and follows the sa
 
 ### API layer (`magid-app/src/api`)
 
-- `magidClient.ts` contains all HTTP communication (`sendCommand`, `serverStatus`, `getXmlList`, `requestXml`).
-- It also resolves `magid://` anchors to the active base URL, including nested response data where needed.
+- All story communication goes through `@magiden/client-core`'s `MagidClient` (see the store); the core also resolves
+  `magid://` anchors and recovers lost sessions.
+- `magidClient.ts` keeps the client's `client-type` (`react`) and the Server Stats request.
 
 ### Lib layer (`magid-app/src/lib`)
 
@@ -77,7 +103,7 @@ Zustand was selected because it fits the app's protocol-driven architecture:
 - `magid://` anchors in response strings are resolved to the configured base server URL.
 - Text can include `DCSTP_` timeline markers to trigger typewriter-style progressive rendering.
 
-For deeper protocol and architecture details, see `CLAUDE.md` and `magid-app/src/types/protocol.ts`.
+For deeper protocol and architecture details, see `CLAUDE.md` and `@magiden/client-core`'s `src/protocol.ts`.
 
 ## Requirements
 
@@ -151,6 +177,10 @@ npm run dev
 
 Default local URL: `http://localhost:5173`
 
+The dev server proxies `/magid` to a Magid server on `http://localhost:8090`. A link may name the server, so whoever
+opens it needn't set it in Options: `http://localhost:5173/?magidServer=/magid` (relative to the page, e.g. through a
+tunnel) or `?magidServer=https://stories.example.org`. The server so named replaces the saved one.
+
 ## Build for production
 
 ```powershell
@@ -198,6 +228,9 @@ zero-effort alternative. Try it in dev at `http://localhost:5173/examples/embed.
 | `npm run lint` | Run ESLint |
 | `npm run test` | Run tests once |
 | `npm run test:watch` | Run tests in watch mode |
+| `npm run icons` | Render the PNG/ICO icons and the web manifest from the logo |
+
+`npm test` passes arguments on to Vitest: `npm test -- OptionsModal.test.tsx`.
 
 ## Troubleshooting
 
@@ -205,9 +238,10 @@ zero-effort alternative. Try it in dev at `http://localhost:5173/examples/embed.
 
 This usually means `node_modules` was installed on a different machine or Node version.
 
-From `magid-app/`, reinstall cleanly:
+Reinstall from the repository root (`magid-app` is an npm workspace; its lockfile, `package-lock.json`, is in the
+root and lists the native packages for Windows, macOS and Linux, so keep it):
 
-```powershell
-Remove-Item -Recurse -Force node_modules, package-lock.json
-npm install
+```sh
+rm -rf node_modules magid-app/node_modules   # PowerShell: Remove-Item -Recurse -Force node_modules, magid-app/node_modules
+npm ci
 ```

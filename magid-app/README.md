@@ -1,6 +1,7 @@
 # magid-app
 
-React + TypeScript client, built with Vite.
+The Magid React client (0.3.0): React + TypeScript, built with Vite. Overview, features and embedding: the
+[repository README](../README.md).
 
 ## Requirements
 
@@ -36,10 +37,9 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 
 ### 3. Install dependencies
 
-The project lives in the `magid-app` subdirectory:
+`magid-app` is an npm workspace of the repository; install from the repository root (the lockfile is there):
 
 ```powershell
-cd magid-app
 npm install
 ```
 
@@ -49,10 +49,12 @@ npm install
 |---|---|
 | `npm run dev` | Start the development server with HMR |
 | `npm run build` | Type-check and build for production |
+| `npm run build:embed` | Build the embeddable Magid (`dist-embed/`) |
 | `npm run preview` | Preview the production build locally |
 | `npm run lint` | Run ESLint |
 | `npm run test` | Run tests once |
 | `npm run test:watch` | Run tests in watch mode |
+| `npm run icons` | Render the PNG/ICO icons and the web manifest from the logo |
 
 ## Development
 
@@ -74,9 +76,10 @@ Output is placed in the `dist/` directory.
 
 **`Cannot find native binding` / rolldown error**
 
-This happens when `node_modules` was installed on a different machine or Node version. Delete and reinstall:
+This happens when `node_modules` was installed on a different machine or Node version. From the repository root,
+delete `node_modules` (keep `package-lock.json`: it lists the native packages for every platform) and reinstall:
 
-```powershell
-Remove-Item -Recurse -Force node_modules, package-lock.json
-npm install
+```sh
+rm -rf node_modules magid-app/node_modules   # PowerShell: Remove-Item -Recurse -Force node_modules, magid-app/node_modules
+npm ci
 ```
