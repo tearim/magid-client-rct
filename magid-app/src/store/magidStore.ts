@@ -21,7 +21,13 @@ interface MagidActions {
   setBaseUrl: (url: string) => void;
   // A reply to the story (button, `update-symbol`, '' for the current menu); the core sends it as `cmd=story-reply`.
   sendCommand: (cmd: string) => Promise<void>;
+  // Arms a story (set-xml) in the current session; it shows with the next command. Needs a session.
   selectStory: (xmlPath: string) => Promise<boolean>;
+  // Begins a story as the player chose it: opens a session if there is none, arms `xmlPath` (none: the story the server
+  // started with) and shows it, leaving the server lobby. False when the story couldn't be armed.
+  beginStory: (xmlPath?: string) => Promise<boolean>;
+  // Holds a new session's first scene back and shows the server lobby instead, until a story is begun.
+  enterLobby: () => void;
   resetStory: () => Promise<boolean>;
   refreshXmlList: () => Promise<void>;
   setUserInput: (name: string, value: string) => void;
@@ -34,7 +40,11 @@ interface MagidActions {
   dismissToast: (id: string) => void;
 }
 
-export type MagidState = MagidClientState & { toasts: Toast[] } & MagidActions;
+export type MagidState = MagidClientState & {
+  toasts: Toast[];
+  // The server lobby is shown (a story is to be chosen); the session's scene, if any, waits behind it.
+  lobby: boolean;
+} & MagidActions;
 
 // Where an instance's page-level effects go. The full app aims them at the page; an embedded instance at its element.
 export interface MagidHost {
@@ -77,14 +87,12 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
   const store = createStore<MagidState>((set) => ({
     ...client.getState(),
     toasts: [],
+    lobby: false,
 
     setBaseUrl: (url) => client.setBaseUrl(url),
     sendCommand: (cmd) => client.send(cmd),
-    // a story armed on a server is remembered with it (the welcome page offers to reload it)
-    // Without a session (after End session) the core's set-xml fails ("Cannot synchronize", magid-client-core
-    // OPEN-ISSUES), so a session is opened first, as the startup and the welcome page's cards do.
+    // a story armed on a server is remembered with it (the server lobby lists the last ones played)
     selectStory: async (xmlPath) => {
-      if (!client.getState().sessionId) await client.send('');
       const ok = await client.selectStory(xmlPath);
       if (ok) {
         const { baseUrl, xmlList } = client.getState();
@@ -93,10 +101,28 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
       }
       return ok;
     },
+    beginStory: async (xmlPath) => {
+      prefs.setBoolean(PREF_KEYS.SESSION_ENDED, false);
+      if (!client.getState().sessionId) await client.send('');
+      if (xmlPath) {
+        if (!await store.getState().selectStory(xmlPath)) return false;
+        prefs.set(PREF_KEYS.STORY_XML, xmlPath);
+        await client.send('');
+      }
+      set({ lobby: false });
+      return true;
+    },
+    enterLobby: () => set({ lobby: true }),
     resetStory: () => client.resetStory(),
     refreshXmlList: () => client.refreshXmlList(),
     setUserInput: (name, value) => client.setUserInput(name, value),
-    endSession: () => client.endSession(),
+    // The player ended the session: the client opens no new one by itself (no startup connect, no auto-loaded story)
+    // until they connect again.
+    endSession: async () => {
+      await client.endSession();
+      prefs.setBoolean(PREF_KEYS.SESSION_ENDED, true);
+      set({ lobby: false });
+    },
     can: (command) => client.can(command),
     mayUse: (category) => client.mayUse(category),
 

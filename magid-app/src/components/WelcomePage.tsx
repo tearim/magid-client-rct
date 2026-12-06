@@ -10,15 +10,11 @@ interface Props {
   connectDisabled?: boolean;
   /** Servers connected to before, newest first. */
   servers?: ServerEntry[];
-  /** Connects to a remembered server; with `story`, arms that story (without, the server's default story plays). */
-  connectTo?: (url: string, story?: string) => void;
+  /** Connects to a remembered server (its stories are listed in the server lobby). */
+  connectTo?: (url: string) => void;
 }
 
 // "host:port" of an absolute address; a relative one (a proxy path such as /magid) as it is
-function fileName(path: string): string {
-  return path.split(/[\\/]/).pop() || path;
-}
-
 function hostOf(url: string): string {
   try {
     return /^[a-z][a-z\d+.-]*:\/\//i.test(url) ? new URL(url).host : url;
@@ -64,40 +60,20 @@ export function WelcomePage({ connectFunction, optionsFunction, connectDisabled,
 
         {servers.length > 0 && connectTo && (
           <ul className={styles.servers} aria-label="Servers you connected to before">
-            {servers.map(({ url, name, stories }, i) => {
+            {servers.map(({ url, name }, i) => {
               const label = name ?? hostOf(url);
               return (
-                <li key={url} className={`mg-tint ${styles.serverGroup}`} data-cat={tints[i]}>
-                  {/* actions show on hover and keyboard focus; always on touch screens (no hover-only controls) */}
-                  <div className={`mg-card mg-card--hover mg-tint ${styles.server}`} data-cat={tints[i]}>
-                    <span className={styles.serverName}>
-                      {label}
-                      {name && <span className={styles.serverHost}>@{hostOf(url)}</span>}
-                    </span>
-                    <span className={styles.actions}>
-                      <button type="button" className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral"
-                              disabled={connectDisabled} onClick={() => connectTo(url)}
-                              aria-label={`Connect to ${label}`}>Connect</button>
-                    </span>
-                  </div>
-                  <ul className={styles.stories} aria-label={`Stories played on ${label}`}>
-                    {(stories.length > 0 ? stories : [null]).map((story) => {
-                      const title = story ? story.name || fileName(story.path) : 'Default story';
-                      return (
-                        <li key={story?.path ?? ''} className={`mg-card mg-card--hover ${styles.story}`}>
-                          <span className={styles.storyName}>
-                            {title}
-                            <span className={styles.storyFile}>{story ? story.path : 'the one the server starts with'}</span>
-                          </span>
-                          <span className={styles.actions}>
-                            <button type="button" className="mg-btn mg-btn--sm mg-ghost mg-btn--confirm"
-                                    disabled={connectDisabled} onClick={() => connectTo(url, story?.path)}
-                                    aria-label={`Play ${title} on ${label}`}>Play</button>
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                <li key={url} className={`mg-card mg-card--hover mg-tint ${styles.server}`} data-cat={tints[i]}>
+                  <span className={styles.serverName}>
+                    {label}
+                    {name && <span className={styles.serverHost}>@{hostOf(url)}</span>}
+                  </span>
+                  {/* shown on hover and keyboard focus; always on touch screens (no hover-only controls) */}
+                  <span className={styles.actions}>
+                    <button type="button" className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral"
+                            disabled={connectDisabled} onClick={() => connectTo(url)}
+                            aria-label={`Connect to ${label}`}>Connect</button>
+                  </span>
                 </li>
               );
             })}

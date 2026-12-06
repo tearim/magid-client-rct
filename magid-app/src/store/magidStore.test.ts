@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { magidTestInstance } from '../test/magidTestInstance';
+import { PREF_KEYS } from '../prefs/prefHelper';
 
 const SERVER = 'http://stories.test';
 const session = { 'session-id': 'sess-1', 'file-request-token': 'tok-1', 'server-name': 'Magid' };
@@ -14,13 +15,14 @@ function fakeServer() {
   return () => urls.map((u) => new URL(u).searchParams.get('cmd'));
 }
 
-describe('magid store: selectStory', () => {
+describe('magid store: stories and sessions', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.unstubAllGlobals());
 
-  it('without a session, opens one before arming the story', async () => {
+  it('selectStory arms the story in the current session', async () => {
     const commands = fakeServer();
     const magid = magidTestInstance({ baseUrl: SERVER });
+    await magid.store.getState().sendCommand('');
 
     const ok = await magid.store.getState().selectStory('oasis/oasis.xml');
 
@@ -28,23 +30,57 @@ describe('magid store: selectStory', () => {
     expect(commands()).toEqual(['', 'set-xml']);
   });
 
-  it('with a session, arms the story at once', async () => {
+  it('selectStory opens no session of its own', async () => {
     const commands = fakeServer();
     const magid = magidTestInstance({ baseUrl: SERVER });
-    await magid.store.getState().sendCommand('');
 
     await magid.store.getState().selectStory('oasis/oasis.xml');
 
-    expect(commands()).toEqual(['', 'set-xml']);
+    expect(commands()).toEqual(['set-xml']);
+  });
+
+  it('beginStory without a session opens one, arms the story and shows it', async () => {
+    const commands = fakeServer();
+    const magid = magidTestInstance({ baseUrl: SERVER });
+
+    const ok = await magid.store.getState().beginStory('oasis/oasis.xml');
+
+    expect(ok).toBe(true);
+    expect(commands()).toEqual(['', 'set-xml', '']);
+  });
+
+  it('beginStory with no story leaves the lobby for the scene the session started with', async () => {
+    const commands = fakeServer();
+    const magid = magidTestInstance({ baseUrl: SERVER });
+    await magid.store.getState().sendCommand('');
+    magid.store.getState().enterLobby();
+
+    await magid.store.getState().beginStory();
+
+    expect(magid.store.getState().lobby).toBe(false);
+    expect(commands()).toEqual(['']);
   });
 
   it('remembers the armed story with its server', async () => {
     fakeServer();
     const magid = magidTestInstance({ baseUrl: SERVER });
     magid.urlHistory.add(SERVER);
+    await magid.store.getState().sendCommand('');
 
     await magid.store.getState().selectStory('oasis/oasis.xml');
 
     expect(magid.urlHistory.entries()[0].stories).toEqual([{ path: 'oasis/oasis.xml' }]);
+  });
+
+  it('End session is remembered until a story is begun', async () => {
+    fakeServer();
+    const magid = magidTestInstance({ baseUrl: SERVER });
+    await magid.store.getState().sendCommand('');
+
+    await magid.store.getState().endSession();
+    expect(magid.prefs.getBoolean(PREF_KEYS.SESSION_ENDED)).toBe(true);
+
+    await magid.store.getState().beginStory();
+    expect(magid.prefs.getBoolean(PREF_KEYS.SESSION_ENDED)).toBe(false);
   });
 });

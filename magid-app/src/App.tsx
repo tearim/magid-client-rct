@@ -16,7 +16,8 @@ import styles from './App.module.css';
 
 export default function App() {
   const { elements, isLoading, error, baseUrl, setBaseUrl, sendCommand, selectStory, resetStory, can, mayUse, connected,
-          menuClass, sessionId, endSession, serverConnected, connectivityBlockedError, serverName } = useMagidStore();
+          menuClass, sessionId, endSession, serverConnected, connectivityBlockedError, serverName, lobby,
+          enterLobby } = useMagidStore();
 
   const impliedMenuClass = useImpliedClasses(menuClass);
   const prefs = usePrefs();
@@ -65,6 +66,8 @@ export default function App() {
     setBaseUrl(savedUrl);
 
     async function startup() {
+      // After End session the client opens no session by itself: the welcome page waits for Connect.
+      if (prefs.getBoolean(PREF_KEYS.SESSION_ENDED)) return;
       const armXml    = prefs.getBoolean(PREF_KEYS.STARTUP_ARM_XML);
       const storyXml  = prefs.get(PREF_KEYS.STORY_XML);
       if (armXml && storyXml) {
@@ -92,23 +95,24 @@ export default function App() {
     if (sessionId && serverName) urlHistory.setName(baseUrl, serverName);
   }, [sessionId, serverName]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleConnect = () => {
-    if (!baseUrl) {
-      handleOptions(true);
-    } else {
-      void sendCommand('');
-    }
+  // Connect: without a session, a new one opens on the server lobby, where the player picks the story (the server's
+  // first scene waits behind it); with one, the current scene is fetched again.
+  const connect = () => {
+    prefs.setBoolean(PREF_KEYS.SESSION_ENDED, false);
+    if (!storeApi.getState().sessionId) enterLobby();
+    void sendCommand('');
   };
 
-  // A remembered server (welcome page): connect to it, and with `story` arm that story again.
-  const handleConnectTo = async (url: string, story?: string) => {
+  const handleConnect = () => {
+    if (!baseUrl) handleOptions(true);
+    else connect();
+  };
+
+  // A remembered server (welcome page): connect to it.
+  const handleConnectTo = (url: string) => {
     prefs.set(PREF_KEYS.SERVER_ADDRESS, url);
     setBaseUrl(url);
-    await sendCommand('');
-    if (story && await selectStory(story)) {
-      prefs.set(PREF_KEYS.STORY_XML, story);
-      await sendCommand('');
-    }
+    connect();
   };
 
   const handleResetServer = async () => {
@@ -226,15 +230,17 @@ export default function App() {
         </div>
       )}
 
-      <main className={[styles.main, impliedMenuClass].filter(Boolean).join(' ')}>
-        {elements.length > 0
-          ? <MagidRoot key={sceneKey(elements)} elements={elements} busy={isLoading} />
-          : isLoading
-            ? null
-            : serverConnected
-              ? <ServerLobbyPage onConnect={handleConnect} connectDisabled={connectDisabled} />
-              : <WelcomePage connectFunction={handleConnect} optionsFunction={() => handleOptions()} connectDisabled={connectDisabled}
-                             servers={urlHistory.entries()} connectTo={(url, story) => void handleConnectTo(url, story)} />}
+      <main className={[styles.main, !lobby && impliedMenuClass].filter(Boolean).join(' ')}>
+        {lobby && serverConnected
+          ? <ServerLobbyPage />
+          : elements.length > 0
+            ? <MagidRoot key={sceneKey(elements)} elements={elements} busy={isLoading} />
+            : isLoading
+              ? null
+              : serverConnected
+                ? <ServerLobbyPage />
+                : <WelcomePage connectFunction={handleConnect} optionsFunction={() => handleOptions()} connectDisabled={connectDisabled}
+                               servers={urlHistory.entries()} connectTo={handleConnectTo} />}
       </main>
 
       {showOptions && (

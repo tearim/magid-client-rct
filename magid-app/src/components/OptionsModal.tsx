@@ -23,6 +23,8 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
   const canShowStats   = useMagidStore((s) => s.can('server-stats') && s.mayUse('monitor'));
   const refreshXmlList = useMagidStore((s) => s.refreshXmlList);
   const selectStory    = useMagidStore((s) => s.selectStory);
+  const beginStory     = useMagidStore((s) => s.beginStory);
+  const hasSession     = useMagidStore((s) => !!s.sessionId);
   const prefs          = usePrefs();
   const urlHistory     = useUrlHistory();
 
@@ -78,6 +80,21 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
       onClose();
     } catch {
       onMessage('Failed to arm XML');
+      setArmingXml(false);
+    }
+  };
+
+  // ▶ Begin: connect if needed, arm the story and show it (the store's beginStory)
+  const handleBegin = async () => {
+    if (!selectedXml) return;
+    setArmingXml(true);
+    try {
+      if (!await beginStory(selectedXml)) { setArmingXml(false); return; }
+      const entry = xmlList.find((x) => x.path === selectedXml);
+      onMessage(`Story begun: ${entry?.name || selectedXml.split(/[\\/]/).pop() || selectedXml}`);
+      onClose();
+    } catch {
+      onMessage('Failed to begin the story');
       setArmingXml(false);
     }
   };
@@ -141,27 +158,38 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
               {refreshingXmls ? '…' : '↻'}
             </button>
           </div>
+          <select
+            value={selectedXml}
+            onChange={(e) => setSelectedXml(e.target.value)}
+            id="mg-xml" className="mg-select mg-ghost"
+          >
+            <option value="">— none —</option>
+            {(Array.isArray(xmlList) ? xmlList : []).map((x) => (
+              <option key={x.path} value={x.path}>
+                {x.name || x.path}
+              </option>
+            ))}
+          </select>
+          {/* Arm sets the story in the current session (it shows with the next scene); ▶ Begin connects if needed,
+              arms it and starts it */}
           <div className="mg-row">
-            <select
-              value={selectedXml}
-              onChange={(e) => setSelectedXml(e.target.value)}
-              id="mg-xml" className="mg-select mg-ghost"
-            >
-              <option value="">— none —</option>
-              {(Array.isArray(xmlList) ? xmlList : []).map((x) => (
-                <option key={x.path} value={x.path}>
-                  {x.name || x.path}
-                </option>
-              ))}
-            </select>
             <button
               onClick={handleArmXml}
+              disabled={!selectedXml || armingXml || !hasSession}
+              title={hasSession ? undefined : 'Not connected: ▶ Begin connects first'}
+              className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral"
+            >
+              {armingXml ? 'Arming…' : 'Arm'}
+            </button>
+            <button
+              onClick={handleBegin}
               disabled={!selectedXml || armingXml}
               className="mg-btn mg-btn--sm mg-ghost mg-btn--confirm"
             >
-              {armingXml ? 'Arming…' : 'Arm XML'}
+              ▶ Begin
             </button>
           </div>
+          {!hasSession && <p className="mg-field__hint">Not connected: ▶ Begin connects first.</p>}
         </div>
 
         {selectedXml && (

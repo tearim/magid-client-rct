@@ -1,68 +1,110 @@
-import { useMagidStore } from '../store/magidStore';
+import { useMagidStore, useUrlHistory } from '../store/magidStore';
+import { serverTints } from '../ui/serverTints';
 import styles from './ServerLobbyPage.module.css';
 import { MagidLogo } from './MagidLogo';
 
-interface Props {
-  onConnect: () => void;
-  connectDisabled?: boolean;
+function fileName(path: string): string {
+  return path.split(/[\\/]/).pop() || path;
 }
 
-export function ServerLobbyPage({ onConnect, connectDisabled }: Props) {
-  const sessionId        = useMagidStore((s) => s.sessionId);
-  const serverName       = useMagidStore((s) => s.serverName);
-  const serverVersion    = useMagidStore((s) => s.serverVersion);
-  const serverDescription = useMagidStore((s) => s.serverDescription);
-  const serverIcon       = useMagidStore((s) => s.serverIcon);
-  const xmlList          = useMagidStore((s) => s.xmlList);
+interface StoryCardProps {
+  title: string;
+  detail: string;
+  onBegin: () => void;
+  disabled: boolean;
+}
 
-  const storyCount = Array.isArray(xmlList) ? xmlList.length : 0;
+// One story: its name and file; ▶ Begin shows on hover and keyboard focus (always on touch screens).
+function StoryCard({ title, detail, onBegin, disabled }: StoryCardProps) {
+  return (
+    <li className={`mg-card mg-card--hover ${styles.story}`}>
+      <span className={styles.storyName}>
+        {title}
+        <span className={styles.storyFile}>{detail}</span>
+      </span>
+      <span className={styles.actions}>
+        <button type="button" className="mg-btn mg-btn--sm mg-ghost mg-btn--confirm" disabled={disabled}
+                onClick={onBegin} aria-label={`Begin ${title}`}>▶ Begin</button>
+      </span>
+    </li>
+  );
+}
+
+/**
+ * The server lobby: who the server is, and the stories to begin there: the one the server starts with, the last five
+ * played on it, then all it lists (the last two only where the player may choose a story). A new session waits here;
+ * its first scene shows when the player begins the default story.
+ */
+export function ServerLobbyPage() {
+  const baseUrl           = useMagidStore((s) => s.baseUrl);
+  const serverName        = useMagidStore((s) => s.serverName);
+  const serverVersion     = useMagidStore((s) => s.serverVersion);
+  const serverDescription = useMagidStore((s) => s.serverDescription);
+  const serverIcon        = useMagidStore((s) => s.serverIcon);
+  const xmlList           = useMagidStore((s) => s.xmlList);
+  const isLoading         = useMagidStore((s) => s.isLoading);
+  const canChoose         = useMagidStore((s) => s.can('set-xml') && s.mayUse('choose-story'));
+  const beginStory        = useMagidStore((s) => s.beginStory);
+  const urlHistory        = useUrlHistory();
+
+  const servers = urlHistory.entries();
+  const here = servers.findIndex((server) => server.url === baseUrl);
+  const tint = here >= 0 ? serverTints(servers.map((server) => server.url))[here] : undefined;
+  const played = here >= 0 ? servers[here].stories : [];
+  const stories = Array.isArray(xmlList) ? xmlList : [];
+  const begin = (path?: string) => void beginStory(path);
 
   return (
     <div className={`${styles.root} mg-chrome`}>
-      <div className={`mg-card ${styles.card}`}>
-
-        {/* Icon / branding */}
+      <div className={`mg-card ${tint !== undefined ? 'mg-tint' : ''} ${styles.card}`} data-cat={tint}>
         {serverIcon
           ? <img src={serverIcon} className={styles.icon} alt="" aria-hidden="true" />
           : <MagidLogo variant="plain" className={styles.logo} />}
 
-        {/* Name + version */}
         <div className={styles.nameRow}>
           <h1 className={styles.name}>{serverName ?? 'Magid Server'}</h1>
           {serverVersion && <span className="mg-badge">v{serverVersion}</span>}
         </div>
 
-        {/* Description */}
-        {serverDescription && (
-          <p className={styles.description}>{serverDescription}</p>
-        )}
-
-        <hr className={styles.divider} />
-
-        {/* Story count */}
-        {storyCount > 0 ? (
-          <p className={styles.storyInfo}>
-            <span className={styles.storyCount}>{storyCount}</span>
-            {' '}{storyCount === 1 ? 'story' : 'stories'} available
-          </p>
-        ) : (
-          <p className={styles.noStories}>
-            This server unfortunately does not have any stories.
-          </p>
-        )}
-
-        {/* Connect CTA — only when session is not active */}
-        {!sessionId && (
-          <button className="mg-btn mg-ghost mg-btn--neutral" onClick={onConnect} disabled={connectDisabled}>
-            Connect
-          </button>
-        )}
-
-        {/* Hint when session is already active */}
-        {sessionId && storyCount > 0 && (
-          <p className={styles.hint}>Open <strong>Options</strong> to select and arm a story.</p>
-        )}
+        {serverDescription && <p className={styles.description}>{serverDescription}</p>}
       </div>
+
+      <section className={styles.section} aria-labelledby="mg-lobby-start">
+        <h2 id="mg-lobby-start" className={styles.sectionTitle}>Begin</h2>
+        <ul className={styles.stories}>
+          <StoryCard title="Default story" detail="the one the server starts with" onBegin={() => begin()} disabled={isLoading} />
+        </ul>
+      </section>
+
+      {canChoose && played.length > 0 && (
+        <section className={styles.section} aria-labelledby="mg-lobby-played">
+          <h2 id="mg-lobby-played" className={styles.sectionTitle}>Last played</h2>
+          <ul className={styles.stories}>
+            {played.map((story) => (
+              <StoryCard key={story.path} title={story.name || fileName(story.path)} detail={story.path}
+                         onBegin={() => begin(story.path)} disabled={isLoading} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {canChoose && (
+        <section className={styles.section} aria-labelledby="mg-lobby-all">
+          <h2 id="mg-lobby-all" className={styles.sectionTitle}>
+            All stories <span className={styles.storyCount}>{stories.length}</span>
+          </h2>
+          {stories.length > 0 ? (
+            <ul className={styles.stories}>
+              {stories.map((story) => (
+                <StoryCard key={story.path} title={story.name || fileName(story.path)} detail={story.path}
+                           onBegin={() => begin(story.path)} disabled={isLoading} />
+              ))}
+            </ul>
+          ) : (
+            <p className={styles.noStories}>This server lists no stories.</p>
+          )}
+        </section>
+      )}
     </div>
   );
 }
