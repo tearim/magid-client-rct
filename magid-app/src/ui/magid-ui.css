@@ -16,7 +16,7 @@
 @property --mg-b1    { syntax: "<color>"; inherits: false; initial-value: transparent; }
 @property --mg-b2    { syntax: "<color>"; inherits: false; initial-value: transparent; }
 
-:root {
+:root, :host {
   /* core */
   --mg-ghost: #fdfcfe; --mg-cream: #fffee4; --mg-slate: #7a8eaf;
   --mg-crimson: #c80024; --mg-brown: #4d3120; --mg-night: #140005;
@@ -28,7 +28,7 @@
 }
 
 /* ---------- DARK (default when data-theme="dark") ---------- */
-:root:not([data-theme="light"]) {   /* dark: also when no data-theme is set (an embedding page has no bootstrap) */
+:root:not([data-theme="light"]), :host {   /* :host: a shadow-root embed, where :root matches nothing */
   --mg-page: var(--mg-night);
   --mg-surface: #1b0608;          /* = color-mix(in srgb, night 88%, brown) */
   --mg-surface-head: #1f0a0a;     /* night 80% + brown */
@@ -96,7 +96,7 @@
   --mg-dot-ring: var(--mg-brown);
 }
 
-:root {
+:root, :host {
   --mg-font-serif: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
   --mg-font-sans:  "Geist Variable", "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mg-font-mono:  "Geist Mono Variable", "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -106,7 +106,7 @@
   --mg-label-tracking: .08em;   /* small caps labels: SESSIONS, UID … */
 }
 
-:root {
+:root, :host {
   /* the Jaw, owner's refinement 2026-12-07: the top-left a little rounder than the top-right */
   --mg-r-control: 4px 2px 12px 2px;  /* buttons, inputs, selects, UID chips */
   --mg-r-pill:    5px 3px 10px 3px;  /* chips, role pills, badges */
@@ -115,7 +115,7 @@
   --mg-r-round:   50%;               /* avatars, status dots, logo frame: ALWAYS round */
 }
 
-:root {
+:root, :host {
   --mg-space-1: 4px; --mg-space-2: 8px; --mg-space-3: 12px;
   --mg-space-4: 16px; --mg-space-5: 24px; --mg-space-6: 32px; --mg-space-7: 48px;
   --mg-control-h: 44px;       /* min touch target */
@@ -123,13 +123,13 @@
   --mg-border-w: 1px;         /* light theme overrides to 1.5px, see §4 */
 }
 
-:root {
+:root, :host {
   --mg-dur-hover: 1s;      /* border rotation + fill change */
   --mg-dur-quick: .3s;     /* logo glance, small UI feedback */
   --mg-ease: ease;
 }
 @media (prefers-reduced-motion: reduce) {
-  :root { --mg-dur-hover: 0s; --mg-dur-quick: 0s; }
+  :root, :host { --mg-dur-hover: 0s; --mg-dur-quick: 0s; }
 }
 
 :root[data-theme="light"] { --mg-border-w: 1.5px; }
@@ -363,15 +363,15 @@
 .mg-ghost:focus-visible { outline-offset: 3px; }
 .mg-chrome a { color: var(--mg-action); text-underline-offset: 2px; }
 
-:root {
+:root, :host {
   --mg-gutter: 16px;
   --mg-page-max: 1440px;   /* dashboards, Server Stats */
   --mg-read-max: 68ch;     /* story text, settings, forms */
   --mg-modal-max: 480px;
 }
-@media (min-width: 600px)  { :root { --mg-gutter: 24px; } }
-@media (min-width: 1024px) { :root { --mg-gutter: 32px; } }
-@media (min-width: 1680px) { :root { --mg-page-max: 1600px; } }
+@media (min-width: 600px)  { :root, :host { --mg-gutter: 24px; } }
+@media (min-width: 1024px) { :root, :host { --mg-gutter: 32px; } }
+@media (min-width: 1680px) { :root, :host { --mg-page-max: 1600px; } }
 
 .mg-app {                       /* app root, also the "mg" container */
   container: mg / inline-size;
@@ -414,7 +414,7 @@
 }
 /* touch: bigger targets, no iOS input zoom */
 @media (pointer: coarse) {
-  :root { --mg-control-h-sm: 44px; }
+  :root, :host { --mg-control-h-sm: 44px; }
   .mg-check { min-height: 44px; }
   .mg-input, .mg-select { font-size: 16px; min-height: 44px; }
 }
@@ -450,6 +450,7 @@
 /* ---------- the chrome (owner's decision 2026-12-06): what the brief puts on :root or globally. The story pane's
    defaults (index.css) follow the theme too; a story's own CSS still wins. ---------- */
 :root:not([data-theme="light"]) :is(.mg-chrome, .magid-app-root) { color-scheme: dark; }
+:host :is(.mg-chrome, .magid-app-root)                           { color-scheme: dark; }
 :root[data-theme="light"] :is(.mg-chrome, .magid-app-root)      { color-scheme: light; }
 .mg-chrome { font-family: var(--mg-font-sans); color: var(--mg-text); }
 
