@@ -9,8 +9,8 @@
     "build:embed": "tsc -b && vite build --mode embed",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "node scripts/vitest.mjs run",
+    "test:watch": "node scripts/vitest.mjs",
     "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
