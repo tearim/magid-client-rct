@@ -1,5 +1,6 @@
 import { useMagidStore } from '../store/magidStore';
 import styles from './ServerLobbyPage.module.css';
+import { MagidLogo } from './MagidLogo';
 
 interface Props {
   onConnect: () => void;
@@ -17,18 +18,18 @@ export function ServerLobbyPage({ onConnect, connectDisabled }: Props) {
   const storyCount = Array.isArray(xmlList) ? xmlList.length : 0;
 
   return (
-    <div className={styles.root}>
-      <div className={styles.card}>
+    <div className={`${styles.root} mg-chrome`}>
+      <div className={`mg-card ${styles.card}`}>
 
         {/* Icon / branding */}
         {serverIcon
           ? <img src={serverIcon} className={styles.icon} alt="" aria-hidden="true" />
-          : <div className={styles.iconGlyph} aria-hidden="true">◈</div>}
+          : <MagidLogo variant="plain" className={styles.logo} />}
 
         {/* Name + version */}
         <div className={styles.nameRow}>
           <h1 className={styles.name}>{serverName ?? 'Magid Server'}</h1>
-          {serverVersion && <span className={styles.version}>v{serverVersion}</span>}
+          {serverVersion && <span className="mg-badge">v{serverVersion}</span>}
         </div>
 
         {/* Description */}
@@ -52,7 +53,7 @@ export function ServerLobbyPage({ onConnect, connectDisabled }: Props) {
 
         {/* Connect CTA — only when session is not active */}
         {!sessionId && (
-          <button className={styles.connectBtn} onClick={onConnect} disabled={connectDisabled}>
+          <button className="mg-btn mg-ghost mg-btn--neutral" onClick={onConnect} disabled={connectDisabled}>
             Connect
           </button>
         )}
