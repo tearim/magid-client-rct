@@ -434,7 +434,7 @@ Light theme draws borders at 1.5px so the gradient reads on Cream:
 
 /* intents (only these) */
 .mg-btn--neutral { --mg-edge: var(--mg-slate); --mg-btn-icon: var(--mg-text-muted); }
-.mg-btn--warm    { --mg-edge: var(--mg-text); --mg-btn-icon: var(--mg-text); } /* e.g. Reset server */
+.mg-btn--warm    { --mg-edge: var(--mg-text); --mg-btn-icon: var(--mg-text); } /* e.g. Restart story */
 .mg-btn--danger  {
   --mg-edge: var(--mg-crimson); --mg-btn-icon: var(--mg-crimson); font-weight: 600;
   --mg-r1: var(--mg-danger-r1); --mg-r2: var(--mg-danger-r2);
@@ -452,7 +452,7 @@ Usage rules:
 - One confirm button per view (Save). Arm XML is also `--confirm` (it commits).
 - Danger: End session, delete, reset-with-data-loss. Always icon + label.
 - Header trio share shape, fill and text colour; they differ only in icon and
-  edge colour: Reset server `--warm` (↻), Connect `--neutral` (plug),
+  edge colour: Restart story `--warm` (⏮), Connect `--neutral` (plug; Refresh ↻ while there is a session),
   End session `--danger` (power).
 - No solid Crimson-filled buttons. The only solid Crimson fills are the logo
   and the unread badge.
@@ -995,7 +995,7 @@ describe the intended fallback, not a guarantee of version numbers.
   <div class="mg-header__actions">
     <button class="mg-btn mg-ghost mg-btn--warm">
       <svg class="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M13 2.5v3h-3"/></svg>
-      Reset server
+      Restart story
     </button>
     <button class="mg-btn mg-ghost mg-btn--neutral">
       <svg class="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v3M10 2v3"/><path d="M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0z"/><path d="M8 11v3"/></svg>

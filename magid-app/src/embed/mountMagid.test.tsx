@@ -21,7 +21,7 @@ function fakeServer(access: object = {}) {
 }
 
 const resetButton = (root: ParentNode) =>
-  Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('Reset server'));
+  Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('Restart story'));
 
 async function mount(element: HTMLElement, options: Parameters<typeof mountMagid>[1]): Promise<MagidHandle> {
   let handle!: MagidHandle;

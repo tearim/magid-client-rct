@@ -175,10 +175,10 @@ export default function App() {
               className="mg-btn mg-ghost mg-btn--warm"
               onClick={handleResetServer}
               disabled={isLoading}
-              title="Reload the XML and restart the story from the beginning"
+              title="Load the story's file again and start it from the beginning"
             >
-              <svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M13 2.5v3h-3"/></svg>
-              Reset server
+              <svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 3v10"/><path d="M12.5 3.5 6.5 8l6 4.5z"/></svg>
+              Restart story
             </button>
           )}
           {clientConfig.showConnectButton && (
@@ -186,10 +186,13 @@ export default function App() {
               className="mg-btn mg-ghost mg-btn--neutral"
               onClick={handleConnect}
               disabled={isLoading || connectDisabled}
-              title={connectDisabled ? connectivityBlockedError?.message : undefined}
+              title={connectDisabled ? connectivityBlockedError?.message
+                : sessionId ? 'Fetch the current scene again' : undefined}
             >
-              <svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 2v3M10 2v3"/><path d="M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0z"/><path d="M8 11v3"/></svg>
-              Connect
+              {/* with a session it fetches the current scene again; without one it opens one (the server lobby) */}
+              {sessionId
+                ? <><svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M13 2.5v3h-3"/></svg>Refresh</>
+                : <><svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 2v3M10 2v3"/><path d="M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0z"/><path d="M8 11v3"/></svg>Connect</>}
             </button>
           )}
           {sessionId && (
