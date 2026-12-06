@@ -28,7 +28,7 @@
 }
 
 /* ---------- DARK (default when data-theme="dark") ---------- */
-:root[data-theme="dark"] {
+:root:not([data-theme="light"]) {   /* dark: also when no data-theme is set (an embedding page has no bootstrap) */
   --mg-page: var(--mg-night);
   --mg-surface: #1b0608;          /* = color-mix(in srgb, night 88%, brown) */
   --mg-surface-head: #1f0a0a;     /* night 80% + brown */
@@ -446,9 +446,10 @@
   .mg-logo__blink-a, .mg-logo__blink-b { animation: none; }
 }
 
-/* ---------- chrome only (owner's decision 2026-12-06): what the brief puts on :root or globally ---------- */
-:root[data-theme="dark"] .mg-chrome  { color-scheme: dark; }
-:root[data-theme="light"] .mg-chrome { color-scheme: light; }
+/* ---------- the chrome (owner's decision 2026-12-06): what the brief puts on :root or globally. The story pane's
+   defaults (index.css) follow the theme too; a story's own CSS still wins. ---------- */
+:root:not([data-theme="light"]) :is(.mg-chrome, .magid-app-root) { color-scheme: dark; }
+:root[data-theme="light"] :is(.mg-chrome, .magid-app-root)      { color-scheme: light; }
 .mg-chrome { font-family: var(--mg-font-sans); color: var(--mg-text); }
 
 /* ---------- §10 fallbacks ---------- */

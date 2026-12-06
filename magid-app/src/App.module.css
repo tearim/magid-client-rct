@@ -3,8 +3,8 @@
   flex-direction: column;
   min-height: 100vh;
   container: mg / inline-size;   /* the UI kit's component queries (header, modal) measure the shell */
-  background: #0a0a14;           /* the story's page: unchanged, stories assume it (chrome-only theme) */
-  color: #e0e0e0;
+  background: var(--mg-page);    /* the theme's page; a story's own CSS draws over it */
+  color: var(--mg-text);
   font-family: 'Georgia', serif;
 }
 

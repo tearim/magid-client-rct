@@ -9,8 +9,8 @@
   flex-direction: column;
   min-height: 100vh;
   font-family: 'Georgia', serif;
-  background: #0a0a14;
-  color: #e0e0e0;
+  background: var(--mg-page);      /* the theme's page (magid-ui.css); a story's own CSS overrides it */
+  color: var(--mg-text);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -40,7 +40,7 @@
 
 .magid-outer-background {
   min-height: 100vh;
-  background: #0a0a14;
+  background: var(--mg-page);
 }
 
 .magid-menu-textarea {
@@ -80,20 +80,21 @@
 
 .magid-common-button {
   padding: 0.5rem 1.25rem;
-  background: transparent;
-  border: 1px solid #666;
-  color: #ddd;
-  border-radius: 4px;
+  /* the theme's default story button (magid-ui-kit.md §5.3 fills, a slate edge); a story's CSS overrides it */
+  background: var(--mg-btn-r1);
+  border: var(--mg-border-w) solid var(--mg-slate);
+  color: var(--mg-text);
+  border-radius: var(--mg-r-control);
   cursor: pointer;
   font-family: inherit;
   font-size: 0.95rem;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--mg-dur-quick) var(--mg-ease), border-color var(--mg-dur-quick) var(--mg-ease);
 }
 
 .magid-common-button:hover:not(:disabled) {
-  background: #1e1e3a;
-  border-color: #8888ff;
-  color: #fff;
+  background: var(--mg-btn-h1);
+  border-color: var(--mg-action);
+  color: var(--mg-text-strong);
 }
 
 .magid-common-button:disabled {
