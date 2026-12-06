@@ -30,6 +30,11 @@ function fmtMs(ms: number): string {
   return rm ? `${h}h ${rm}m` : `${h}h`;
 }
 
+// a limit the server may withhold (-1)
+function fmtLimit(ms: number): string {
+  return ms < 0 ? '—' : fmtMs(ms);
+}
+
 function relTime(ts: number): string {
   const diff = Date.now() - ts;
   if (diff < 0) return `in ${fmtMs(-diff)}`;
@@ -116,7 +121,10 @@ export function ServerStatsDashboard({ baseUrl, onClose }: Props) {
     : [];
 
   const h = stats?.header;
-  const capacity = h ? h['session-count'] / h['session-max'] : 0;
+  // Below moderator the server withholds the limits: -1, and 0 for the next eviction (StorySessionManager.getStats).
+  const hasMax = !!h && h['session-max'] > 0;
+  const capacity = h && hasMax ? h['session-count'] / h['session-max'] : 0;
+  const hasEvict = !!h && h['session-next-evict'] > 0;
 
   return (
     <div ref={dialogRef} className={`${styles.overlay} mg-chrome`} role="dialog" aria-modal="true" aria-label="Server stats">
@@ -152,35 +160,38 @@ export function ServerStatsDashboard({ baseUrl, onClose }: Props) {
             <div className={styles.cards}>
               <div className={styles.card}>
                 <div className={styles.cardLabel}>Sessions</div>
-                <div className={`${styles.cardValue} ${capColorClass(capacity)}`}>
-                  {h['session-count']} <span className={styles.cardOf}>/ {h['session-max']}</span>
+                <div className={`${styles.cardValue} ${hasMax ? capColorClass(capacity) : ''}`}>
+                  {h['session-count']}{hasMax && <span className={styles.cardOf}> / {h['session-max']}</span>}
                 </div>
-                <div className={styles.capBar}>
-                  <div
-                    className={`${styles.capFill} ${capColorClass(capacity)}`}
-                    style={{ width: `${Math.min(capacity * 100, 100).toFixed(1)}%` }}
-                  />
-                </div>
-                <div className={styles.cardSub}>{(capacity * 100).toFixed(0)}% capacity</div>
+                {hasMax ? <>
+                  <div className={styles.capBar}>
+                    <div
+                      className={`${styles.capFill} ${capColorClass(capacity)}`}
+                      style={{ width: `${Math.min(capacity * 100, 100).toFixed(1)}%` }}
+                    />
+                  </div>
+                  <div className={styles.cardSub}>{(capacity * 100).toFixed(0)}% capacity</div>
+                </> : <div className={styles.cardSub}>limit shown to moderators</div>}
               </div>
 
               <div className={styles.card}>
                 <div className={styles.cardLabel}>Session TTL</div>
-                <div className={styles.cardValue}>{fmtMs(h['session-ttl'])}</div>
-                <div className={styles.cardSub}>idle timeout</div>
+                <div className={styles.cardValue}>{fmtLimit(h['session-ttl'])}</div>
+                <div className={styles.cardSub}>{h['session-ttl'] < 0 ? 'shown to moderators' : 'idle timeout'}</div>
               </div>
 
               <div className={styles.card}>
                 <div className={styles.cardLabel}>Short-lived TTL</div>
-                <div className={styles.cardValue}>{fmtMs(h['session-short-ttl'])}</div>
-                <div className={styles.cardSub}>for unauthenticated</div>
+                <div className={styles.cardValue}>{fmtLimit(h['session-short-ttl'])}</div>
+                <div className={styles.cardSub}>{h['session-short-ttl'] < 0 ? 'shown to moderators' : 'for unauthenticated'}</div>
               </div>
 
               <div className={styles.card}>
                 <div className={styles.cardLabel}>Next Eviction</div>
-                <div className={styles.cardValue}>{relTime(h['session-next-evict'])}</div>
-                <div className={styles.cardSub} title={h['session-next-evict-explanation']}>
-                  {new Date(h['session-next-evict']).toLocaleTimeString()}
+                <div className={styles.cardValue}>{hasEvict ? relTime(h['session-next-evict']) : '—'}</div>
+                <div className={styles.cardSub} title={hasEvict ? h['session-next-evict-explanation'] : undefined}>
+                  {hasEvict ? new Date(h['session-next-evict']).toLocaleTimeString()
+                    : hasMax ? 'none scheduled' : 'shown to moderators'}
                 </div>
               </div>
             </div>
