@@ -1,5 +1,11 @@
 import { createRoot } from 'react-dom/client';
 import '../index.css';
+// the Magid visual language (magid-ui-kit.md): self-hosted fonts, then the one global stylesheet
+import '@fontsource-variable/newsreader/opsz.css';
+import '@fontsource-variable/newsreader/opsz-italic.css';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import '../ui/magid-ui.css';
 import App from '../App';
 import { createMagidInstance, MagidContext, type MagidHost } from '../store/magidStore';
 import { resolveMountOptions, type MagidMountOptions } from './options';

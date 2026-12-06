@@ -1,7 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { PREF_KEYS } from '../prefs/prefHelper';
 import styles from './OptionsModal.module.css';
+import { useTheme } from '../ui/useTheme';
+import type { ThemePref } from '../ui/theme';
 import { useMagidStore, usePrefs, useUrlHistory } from '../store/magidStore';
+
+const THEME_CHOICES: [ThemePref, string][] = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']];
 
 interface Props {
   baseUrl: string;
@@ -22,6 +26,7 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
   const prefs          = usePrefs();
   const urlHistory     = useUrlHistory();
 
+  const [themePref, setThemePref] = useTheme();
   const [serverAddr, setServerAddr]     = useState(() => prefs.get(PREF_KEYS.SERVER_ADDRESS, baseUrl));
   const [selectedXml, setSelectedXml]  = useState(() => prefs.get(PREF_KEYS.STORY_XML));
   const [startupArm, setStartupArm]    = useState(() => prefs.getBoolean(PREF_KEYS.STARTUP_ARM_XML));
@@ -88,7 +93,7 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
   };
 
   return (
-    <div className={styles.backdrop} onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={`${styles.backdrop} mg-chrome`} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className={styles.modal} role="dialog" aria-label="Options">
         <h2 className={styles.title}>Options</h2>
 
@@ -107,6 +112,17 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
             {urlHistoryList.map((u) => <option key={u} value={u} />)}
           </datalist>
         </label>
+
+        {/* the theme (magid-ui-kit.md §3.4): saved at once; Cancel doesn't revert it */}
+        <fieldset className="mg-segmented" role="radiogroup" aria-label="Theme">
+          <legend className="mg-field__label">Theme</legend>
+          {THEME_CHOICES.map(([value, label]) => (
+            <label key={value} className={themePref === value ? 'is-checked' : undefined}>
+              <input type="radio" name="mg-theme" value={value} checked={themePref === value}
+                     onChange={() => setThemePref(value)} /> {label}
+            </label>
+          ))}
+        </fieldset>
 
         {canSelectStory && <>
         <label className={styles.field}>
