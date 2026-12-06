@@ -53,52 +53,78 @@
   line-height: 1.5;
 }
 
-/* servers connected to before: a card each, its actions on hover or focus (always where there is no hover) */
+/* servers connected to before, each in its own quiet hue, with the stories last played there below it; the actions
+   of a card show on hover or keyboard focus (always where there is no hover) */
 .servers {
   list-style: none;
   margin: 0;
   padding: 0;
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--mg-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--mg-space-4);
+  align-items: start;
 }
 
-.server {
+.serverGroup { display: flex; flex-direction: column; gap: var(--mg-space-2); }
+
+.server, .story {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--mg-space-2);
-  padding: var(--mg-space-3) var(--mg-space-4);
   text-align: left;
-  transition: border-color var(--mg-dur-quick) var(--mg-ease);
 }
-.server:hover, .server:focus-within { border-color: var(--mg-action); }
+.server { padding: var(--mg-space-3) var(--mg-space-4); }
+.server:hover, .server:focus-within { border-color: var(--c); }
 
-.serverName {
+.stories {
+  list-style: none;
+  margin: 0 0 0 var(--mg-space-4);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mg-space-2);
+}
+.story {
+  padding: var(--mg-space-2) var(--mg-space-3);
+  border-left: 2px solid color-mix(in srgb, var(--c) var(--mg-cat-border), var(--mg-line));
+}
+.story:hover, .story:focus-within { border-color: var(--mg-action); border-left-color: var(--c); }
+
+.serverName, .storyName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--mg-space-2);
   font-family: var(--mg-font-serif);
-  font-size: var(--mg-fs-lg);
   line-height: 1.2;
   color: var(--mg-text-strong);
   overflow-wrap: anywhere;
 }
-.serverHost {
-  margin-left: var(--mg-space-1);
+.serverName { font-size: var(--mg-fs-lg); }
+.storyName  { font-size: var(--mg-fs-md); }
+
+/* the host and the story file: quiet at rest, a little larger and clearer on hover */
+.serverHost, .storyFile {
   font-family: var(--mg-font-mono);
   font-size: var(--mg-fs-xs);
   color: var(--mg-text-muted);
+  transition: font-size var(--mg-dur-quick) var(--mg-ease), color var(--mg-dur-quick) var(--mg-ease);
 }
+.server:is(:hover, :focus-within) .serverHost,
+.story:is(:hover, :focus-within) .storyFile { font-size: .8125rem; color: var(--t); }
 
-.serverActions {
+.actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--mg-space-2);
   opacity: 0;          /* not visibility: the buttons stay reachable by Tab, and focusing one shows them */
   transition: opacity var(--mg-dur-quick) var(--mg-ease);
 }
-.server:hover .serverActions, .server:focus-within .serverActions { opacity: 1; }
+:is(.server, .story):is(:hover, :focus-within) .actions { opacity: 1; }
 @media (hover: none) {
-  .serverActions { opacity: 1; }
+  .actions { opacity: 1; }
 }
 
 /* short or landscape screens: no vertical centring (§7.6) */

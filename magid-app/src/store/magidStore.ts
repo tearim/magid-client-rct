@@ -83,7 +83,11 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
     // a story armed on a server is remembered with it (the welcome page offers to reload it)
     selectStory: async (xmlPath) => {
       const ok = await client.selectStory(xmlPath);
-      if (ok) urlHistory.setStory(client.getState().baseUrl, xmlPath);
+      if (ok) {
+        const { baseUrl, xmlList } = client.getState();
+        const entry = Array.isArray(xmlList) ? xmlList.find((x) => x.path === xmlPath) : undefined;
+        urlHistory.addStory(baseUrl, xmlPath, entry?.name || undefined);
+      }
       return ok;
     },
     resetStory: () => client.resetStory(),
