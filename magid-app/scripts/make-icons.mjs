@@ -8,7 +8,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const pub = fileURLToPath(new URL('../public/', import.meta.url));
-const NIGHT = '#140005';   // --mg-night
+const NIGHT = '#090a0a';   // --mg-night
 // the mark without its dark-scheme <style>: rasters can't follow the browser's scheme, so they keep Crimson
 const svg = (await readFile(pub + 'favicon.svg', 'utf8')).replace(/<style>[\s\S]*?<\/style>\s*/, '');
 const mark = (h) => sharp(Buffer.from(svg), { density: 1200 }).resize({ height: h, fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
