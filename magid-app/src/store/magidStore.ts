@@ -72,13 +72,20 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
     streams: true,
   });
 
+  const urlHistory = createUrlHistory(prefs);
+
   const store = createStore<MagidState>((set) => ({
     ...client.getState(),
     toasts: [],
 
     setBaseUrl: (url) => client.setBaseUrl(url),
     sendCommand: (cmd) => client.send(cmd),
-    selectStory: (xmlPath) => client.selectStory(xmlPath),
+    // a story armed on a server is remembered with it (the welcome page offers to reload it)
+    selectStory: async (xmlPath) => {
+      const ok = await client.selectStory(xmlPath);
+      if (ok) urlHistory.setStory(client.getState().baseUrl, xmlPath);
+      return ok;
+    },
     resetStory: () => client.resetStory(),
     refreshXmlList: () => client.refreshXmlList(),
     setUserInput: (name, value) => client.setUserInput(name, value),
@@ -114,7 +121,7 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
     client,
     store,
     prefs,
-    urlHistory: createUrlHistory(prefs),
+    urlHistory,
     options,
     host,
     dispose() {

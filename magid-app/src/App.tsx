@@ -16,7 +16,7 @@ import styles from './App.module.css';
 
 export default function App() {
   const { elements, isLoading, error, baseUrl, setBaseUrl, sendCommand, selectStory, resetStory, can, mayUse, connected,
-          menuClass, sessionId, endSession, serverConnected, connectivityBlockedError } = useMagidStore();
+          menuClass, sessionId, endSession, serverConnected, connectivityBlockedError, serverName } = useMagidStore();
 
   const impliedMenuClass = useImpliedClasses(menuClass);
   const prefs = usePrefs();
@@ -84,16 +84,30 @@ export default function App() {
     if (error) showMessage(error);
   }, [error, showMessage]);
 
-  // Save the URL to history the first time a session is established.
+  // Save the URL to history the first time a session is established, with the server's name once it is known.
   useEffect(() => {
     if (sessionId) urlHistory.add(baseUrl);
   }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (sessionId && serverName) urlHistory.setName(baseUrl, serverName);
+  }, [sessionId, serverName]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleConnect = () => {
     if (!baseUrl) {
       handleOptions(true);
     } else {
       void sendCommand('');
+    }
+  };
+
+  // A remembered server (welcome page): connect to it, and with `story` arm that story again.
+  const handleConnectTo = async (url: string, story?: string) => {
+    prefs.set(PREF_KEYS.SERVER_ADDRESS, url);
+    setBaseUrl(url);
+    await sendCommand('');
+    if (story && await selectStory(story)) {
+      prefs.set(PREF_KEYS.STORY_XML, story);
+      await sendCommand('');
     }
   };
 
@@ -219,7 +233,8 @@ export default function App() {
             ? null
             : serverConnected
               ? <ServerLobbyPage onConnect={handleConnect} connectDisabled={connectDisabled} />
-              : <WelcomePage connectFunction={handleConnect} optionsFunction={() => handleOptions()} connectDisabled={connectDisabled} />}
+              : <WelcomePage connectFunction={handleConnect} optionsFunction={() => handleOptions()} connectDisabled={connectDisabled}
+                             servers={urlHistory.entries()} connectTo={(url, story) => void handleConnectTo(url, story)} />}
       </main>
 
       {showOptions && (
