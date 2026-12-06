@@ -1,11 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import '../index.css';
-// the Magid visual language (magid-ui-kit.md): self-hosted fonts, then the one global stylesheet
-import '@fontsource-variable/newsreader/opsz.css';
-import '@fontsource-variable/newsreader/opsz-italic.css';
-import '@fontsource-variable/geist';
-import '@fontsource-variable/geist-mono';
+// the Magid visual language (magid-ui-kit.md): the one global stylesheet; the fonts go to the page (addMagidFonts)
 import '../ui/magid-ui.css';
+import { addMagidFonts } from '../ui/fonts';
 import App from '../App';
 import { createMagidInstance, MagidContext, type MagidHost } from '../store/magidStore';
 import { resolveMountOptions, type MagidMountOptions } from './options';
@@ -23,6 +20,7 @@ let mountCount = 0;
 // into one element of a page that isn't Magid's own (see EMBEDDING-PLAN.md).
 export function mountMagid(element: HTMLElement, options: MagidMountOptions = {}): MagidHandle {
   const resolved = resolveMountOptions(options);
+  addMagidFonts();
   const embedded = resolved.mode === 'embedded';
   const cleanups: (() => void)[] = [];
 
