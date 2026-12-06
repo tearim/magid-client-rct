@@ -135,36 +135,42 @@ export default function App() {
 
   return (
     <div className={styles.shell}>
-      <header className={styles.header}>
+      <header className="mg-header mg-chrome">
         <button
-          className={styles.optionsBtn}
+          className="mg-btn mg-ghost mg-btn--neutral"
           onClick={() => handleOptions()}
-          aria-label="Open options"
+          aria-haspopup="dialog"
         >
-          ☰ Options
+          <svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+          Options
         </button>
 
-        <div className={styles.headerRight}>
-          {statusMsg && <span className={styles.statusMsg}>{statusMsg}</span>}
-          {isLoading && <span className={styles.spinner} aria-label="Loading" />}
-          <span className={`${styles.connDot} ${connected ? styles.connDotOn : ''}`} title={connected ? 'Connected' : 'Disconnected'} />
+        <span className="mg-status mg-header__status" data-state={connected ? 'online' : 'offline'} role="status">
+          {connected ? 'Online' : 'Offline'}
+        </span>
+        {statusMsg && <span className={styles.statusMsg}>{statusMsg}</span>}
+        {isLoading && <span className={styles.spinner} aria-label="Loading" />}
+
+        <div className="mg-header__actions">
           {can('reload-xml') && mayUse('restart') && (
             <button
-              className={styles.resetBtn}
+              className="mg-btn mg-ghost mg-btn--warm"
               onClick={handleResetServer}
               disabled={isLoading}
               title="Reload the XML and restart the story from the beginning"
             >
+              <svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M13 2.5v3h-3"/></svg>
               Reset server
             </button>
           )}
           {clientConfig.showConnectButton && (
             <button
-              className={styles.connectBtn}
+              className="mg-btn mg-ghost mg-btn--neutral"
               onClick={handleConnect}
               disabled={isLoading || connectDisabled}
               title={connectDisabled ? connectivityBlockedError?.message : undefined}
             >
+              <svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 2v3M10 2v3"/><path d="M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0z"/><path d="M8 11v3"/></svg>
               Connect
             </button>
           )}
@@ -173,14 +179,14 @@ export default function App() {
               <span className={styles.endSessionConfirm}>
                 End session?
                 <button
-                  className={styles.endSessionYes}
+                  className="mg-btn mg-btn--sm mg-ghost mg-btn--danger"
                   disabled={isLoading}
                   onClick={() => { setConfirmEndSession(false); void endSession(); }}
                 >
                   Yes
                 </button>
                 <button
-                  className={styles.endSessionNo}
+                  className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral"
                   onClick={() => setConfirmEndSession(false)}
                 >
                   No
@@ -188,10 +194,11 @@ export default function App() {
               </span>
             ) : (
               <button
-                className={styles.endSessionBtn}
+                className="mg-btn mg-ghost mg-btn--danger"
                 disabled={isLoading}
                 onClick={() => setConfirmEndSession(true)}
               >
+                <svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v6"/><path d="M4.6 4.6a5 5 0 1 0 6.8 0"/></svg>
                 End session
               </button>
             )
