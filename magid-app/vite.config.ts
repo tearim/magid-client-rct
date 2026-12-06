@@ -50,4 +50,16 @@ export default defineConfig(({ mode }) => ({
     // Protocol/parsing tests live in @magiden/client-core (its own repo); the app only tests its components.
     passWithNoTests: true,
   },
+  server: {
+    allowedHosts: true,
+    // The Magid server under the dev server's own origin, so a page opened through a tunnel (ngrok) reaches it
+    // through the same tunnel: set the server URL to https://<tunnel-host>/magid in the options dialog.
+    proxy: {
+      '/magid': {
+        target: 'http://localhost:8090',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/magid/, ''),
+      },
+    },
+  },
 }))

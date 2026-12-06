@@ -58,7 +58,10 @@ export default function App() {
       return;
     }
 
-    const savedUrl = prefs.get(PREF_KEYS.SERVER_ADDRESS, mountBaseUrl ?? DEFAULT_SERVER);
+    // A server the app was mounted with (the page link's magidServer) wins over the saved one and is saved, so the
+    // options show it and the next visit without the parameter keeps it.
+    if (mountBaseUrl) prefs.set(PREF_KEYS.SERVER_ADDRESS, mountBaseUrl);
+    const savedUrl = prefs.get(PREF_KEYS.SERVER_ADDRESS, DEFAULT_SERVER);
     setBaseUrl(savedUrl);
 
     async function startup() {
