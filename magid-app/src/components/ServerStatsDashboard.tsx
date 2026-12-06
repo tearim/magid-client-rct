@@ -213,7 +213,7 @@ export function ServerStatsDashboard({ baseUrl, onClose }: Props) {
               <div className={styles.empty}>No active sessions</div>
             ) : (
               <div className={styles.tableWrap}>
-                <table className={styles.table}>
+                <table className={styles.table} role="table">
                   <thead>
                     <tr>
                       <th>UID</th>
@@ -274,39 +274,39 @@ function SessionRow({ session: s, extraKeys, isMine, onEndSession }: SessionRowP
   };
 
   return (
-    <tr className={isMine ? styles.myRow : undefined}>
-      <td>
+    <tr role="row" className={isMine ? styles.myRow : undefined}>
+      <td role="cell" data-label="UID">
         <span className={styles.hashChip} title={String(s['uid-hash'])}>
           {hexHash(s['uid-hash'])}
         </span>
         {isMine && <span className={styles.meBadge}>you</span>}
       </td>
-      <td>
+      <td role="cell" data-label="Story file">
         <span className={styles.filepath} title={s['file-path']}>
           {fileName(s['file-path'])}
         </span>
       </td>
-      <td>
+      <td role="cell" data-label="Role">
         {s['is-admin']
           ? <span className="mg-badge" data-role="admin">Admin</span>
           : <span className="mg-badge" data-role="player">User</span>}
       </td>
-      <td>
+      <td role="cell" data-label="Type">
         {s['is-short-lived']
           ? <span className={`${styles.badge} ${styles.badgeShort}`}>Short</span>
           : <span className={styles.muted}>Standard</span>}
       </td>
-      <td className={styles.num}>{s['command-count']}</td>
-      <td className={styles.num}>{s['file-request-count']}</td>
-      <td>
+      <td role="cell" className={styles.num} data-label="Commands">{s['command-count']}</td>
+      <td role="cell" className={styles.num} data-label="File reqs">{s['file-request-count']}</td>
+      <td role="cell" data-label="Last active">
         <span title={new Date(s['last-active-time']).toLocaleString()}>
           {relTime(s['last-active-time'])}
         </span>
       </td>
       {extraKeys.map((k) => (
-        <td key={k}>{renderVal(s[k])}</td>
+        <td role="cell" key={k} data-label={k}>{renderVal(s[k])}</td>
       ))}
-      <td className={styles.actionCell}>
+      <td role="cell" className={styles.actionCell}>
         {isMine && (
           confirming ? (
             <span className={styles.confirmInline}>

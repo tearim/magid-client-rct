@@ -274,6 +274,7 @@
 
 /* ── Sessions table ─────────────────────────────────────────────────────── */
 .tableWrap {
+  container-type: inline-size;   /* the table turns into cards when it is narrow (below) */
   overflow-x: auto;
   border: 1px solid var(--mg-line);
   border-radius: var(--mg-r-card);
@@ -459,3 +460,14 @@
 .overlay { font-family: var(--mg-font-sans); }
 .title, .cardValue { font-family: var(--mg-font-serif); }
 .titleIcon { width: 28px; height: auto; flex: none; }
+
+/* narrow: each session a card, each cell with its column name (magid-ui-kit.md §7.4); the roles keep the semantics */
+@container (max-width: 599px) {
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+  .table tbody tr { border-top: 1px solid var(--mg-line); padding: var(--mg-space-2) 0; }
+  .table td { border: 0; display: flex; justify-content: space-between; align-items: center; gap: var(--mg-space-3);
+              padding: 3px var(--mg-space-3); text-align: right; }
+  .table td[data-label]::before { content: attr(data-label); color: var(--mg-text-muted); text-align: left;
+                                  font-size: .65rem; letter-spacing: .07em; text-transform: uppercase; }
+}
