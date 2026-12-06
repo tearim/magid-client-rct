@@ -81,7 +81,7 @@ behaves the same without copying code between repos by hand.
 | `--mg-slate` | `#7a8eaf` | Slate blue |
 | `--mg-crimson` | `#c80024` | Crimson |
 | `--mg-brown` | `#4d3120` | Brown |
-| `--mg-night` | `#140005` | Near-black |
+| `--mg-night` | `rgb(9 10 10)` (`#090a0a`) | Near-black, neutral (owner, 2026-12-06; was `#140005`) |
 
 Note: Ghost and Cream have identical luminance (1.0:1). They differ only in
 hue, so a Cream element on a Ghost page always needs a border.
@@ -140,7 +140,7 @@ Status beats category: if an Admin row is in an error state, error styling wins.
 :root {
   /* core */
   --mg-ghost: #fdfcfe; --mg-cream: #fffee4; --mg-slate: #7a8eaf;
-  --mg-crimson: #c80024; --mg-brown: #4d3120; --mg-night: #140005;
+  --mg-crimson: #c80024; --mg-brown: #4d3120; --mg-night: rgb(9 10 10);
   /* status */
   --mg-status-online: #22c55e; --mg-status-offline: #facc15; --mg-status-error: #ef4444;
   /* category bases */
@@ -152,10 +152,11 @@ Status beats category: if an Admin row is in an error state, error styling wins.
 :root[data-theme="dark"] {
   color-scheme: dark;
   --mg-page: var(--mg-night);
-  --mg-surface: #1b0608;          /* = color-mix(in srgb, night 88%, brown) */
-  --mg-surface-head: #1f0a0a;     /* night 80% + brown */
+  /* the dark surfaces follow --mg-night: mixed with Brown they come out faintly sepia */
+  --mg-surface: color-mix(in srgb, var(--mg-night) 88%, var(--mg-brown));
+  --mg-surface-head: color-mix(in srgb, var(--mg-night) 80%, var(--mg-brown));
   --mg-line: var(--mg-brown);
-  --mg-track: #250f0d;            /* night 70% + brown */
+  --mg-track: color-mix(in srgb, var(--mg-night) 70%, var(--mg-brown));
   --mg-text: var(--mg-cream);
   --mg-text-strong: var(--mg-ghost);
   --mg-text-muted: #7a8eaf;
@@ -166,18 +167,21 @@ Status beats category: if an Admin row is in an error state, error styling wins.
   --mg-warning: #facc15;
   --mg-focus: #a9b8d4;
   /* button fills: rest (slightly lighter than page) → hover (darker / black) */
-  --mg-btn-r1: #1c0709; --mg-btn-r2: #180307;  /* night 86% / 93% + brown */
-  --mg-btn-h1: #0b0003; --mg-btn-h2: #000000;  /* night 55% + black → black */
-  --mg-danger-r1: #38000b; --mg-danger-r2: #280008; /* night 80% / 89% + crimson */
+  --mg-btn-r1: color-mix(in srgb, var(--mg-night) 86%, var(--mg-brown));
+  --mg-btn-r2: color-mix(in srgb, var(--mg-night) 93%, var(--mg-brown));
+  --mg-btn-h1: color-mix(in srgb, var(--mg-night) 55%, #000); --mg-btn-h2: #000000;
+  --mg-danger-r1: color-mix(in srgb, var(--mg-night) 80%, var(--mg-crimson));
+  --mg-danger-r2: color-mix(in srgb, var(--mg-night) 89%, var(--mg-crimson));
   --mg-danger-h1: #140004; --mg-danger-h2: #0a0002; /* black 90% / 95% + crimson */
-  --mg-confirm-r1: #161c11; --mg-confirm-r2: #15100c; /* night 86% / 92% + green */
+  --mg-confirm-r1: color-mix(in srgb, var(--mg-night) 86%, var(--mg-status-online));
+  --mg-confirm-r2: color-mix(in srgb, var(--mg-night) 92%, var(--mg-status-online));
   --mg-confirm-h1: #031008; --mg-confirm-h2: #010804; /* black 92% / 96% + green */
   /* tinted-edge start colour */
   --mg-edge-quiet: var(--mg-brown);
   /* modal glass */
-  --mg-modal-bg: rgba(20, 0, 5, .88);
+  --mg-modal-bg: color-mix(in srgb, var(--mg-night) 88%, transparent);
   --mg-modal-filter: blur(4.5px) grayscale(.4) drop-shadow(-4px 14px 6px #4d3120);
-  --mg-backdrop: rgba(20, 0, 5, .45);
+  --mg-backdrop: color-mix(in srgb, var(--mg-night) 45%, transparent);
   /* category text + fill strength */
   --mg-cat-fill: 28%; --mg-cat-border: 50%;
   --mg-cat-sky-text: #aab7d3; --mg-cat-periwinkle-text: #aeaad2; --mg-cat-lavender-text: #c0b0d1;
@@ -212,7 +216,7 @@ Status beats category: if an Admin row is in an error state, error styling wins.
   --mg-edge-quiet: var(--mg-slate);
   --mg-modal-bg: rgba(255, 254, 228, .88);
   --mg-modal-filter: blur(4.5px) grayscale(.4) drop-shadow(-4px 14px 4px #c80024);
-  --mg-backdrop: rgba(20, 0, 5, .30);
+  --mg-backdrop: color-mix(in srgb, var(--mg-night) 30%, transparent);
   --mg-cat-fill: 16%; --mg-cat-border: 45%;
   --mg-cat-sky-text: #44527a; --mg-cat-periwinkle-text: #4b4079; --mg-cat-lavender-text: #634977;
   --mg-cat-plum-text: #623764; --mg-cat-mauve-text: #744263; --mg-cat-rose-text: #813c4e;
@@ -927,7 +931,7 @@ repo toolchain (e.g. `sharp`, `rsvg-convert`, `inkscape`), on a transparent
 background unless noted:
 - `favicon-32.png` (32×32), `favicon-16.png` (16×16)
 - `favicon.ico` containing 16 + 32 + 48
-- `apple-touch-icon.png` 180×180 — **opaque** Near-black `#140005` background,
+- `apple-touch-icon.png` 180×180 — **opaque** Near-black `#090a0a` background,
   mark centred at ~62% height
 - `icon-192.png`, `icon-512.png` — same as Apple icon;
   `icon-maskable-512.png` with the mark inside the central 80% safe zone
@@ -938,7 +942,7 @@ background unless noted:
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#fdfcfe" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#140005" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#090a0a" media="(prefers-color-scheme: dark)">
 ```
 ```json
 {
@@ -948,7 +952,7 @@ background unless noted:
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
-  "background_color": "#140005", "theme_color": "#140005", "display": "standalone"
+  "background_color": "#090a0a", "theme_color": "#090a0a", "display": "standalone"
 }
 ```
 
