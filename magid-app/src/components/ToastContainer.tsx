@@ -111,7 +111,7 @@ export function ToastContainer() {
   const toasts = useMagidStore((s) => s.toasts);
   if (toasts.length === 0) return null;
   return (
-    <div className={styles.container}>
+    <div className={`${styles.container} mg-chrome`}>
       {toasts.map((toast) => (
         <ToastItem key={toast.id} id={toast.id} message={toast.message} />
       ))}
