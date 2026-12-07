@@ -2,7 +2,23 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Before anything else: staleness check
+## Before anything else: who is working?
+
+Two kinds of people work here: the **owner** (a programmer; wrote this file) and **guest builders**, who develop
+features by describing them and are not programmers. At the start of **every** session, before the staleness check
+and before the first task, ask (with the question tool, in these plain words):
+
+> Who's working today? **The owner (programmer)** / **A guest builder (I describe, you build)**
+
+- **Owner:** this file as it stands.
+- **Guest builder:** read `.claude/guest-mode.md` now and follow it for the whole session: plain-language
+  explanations, a branch and checkpoints for every feature, an area that waits for the owner, and above all changes
+  the guest can see right away.
+
+Ask every session; don't remember the answer and don't guess it from the machine, the git user or the wording of the
+first message. Either person may switch mode at any time by saying so.
+
+## Then: staleness check
 
 Run this at the start of **every** session, before the first task:
 
@@ -21,6 +37,8 @@ exists, and records the current test/type/lint baseline. Then:
 `animation-reset-N`, but the code and stories use `animation-resets-N`.
 
 ## Working with the owner
+
+(With a guest builder, `.claude/guest-mode.md` adds to this section and changes parts of it.)
 
 - **Report problems; don't fix them unasked.** The owner likes to fix some things personally. When you find a bug, smell
   or doc/code mismatch outside the task, add it to `OPEN-ISSUES.md` (where, why it matters, suggested fix) and mention it
@@ -43,7 +61,8 @@ exists, and records the current test/type/lint baseline. Then:
 
 ## Related repository
 
-The server lives in `C:\developer\com.zarterstein` (Java, Maven). It is the source of truth for the wire protocol:
+The server lives in the sibling directory `../com.zarterstein` (Java, Maven; if it is elsewhere, set the
+environment variable MAGID_SERVER_REPO to its path: the staleness check reads it). It is the source of truth for the wire protocol:
 command handling is in `story-server/agnostic` (`MagidServerCoreActions`, `MagidServerRouter`), and the MagidML tag
 reference is `MAGIDML-TAG-REFERENCE.md` there. Story content (for real `magid:///…` URLs, CSS classes, `implied-classes-of:` vars)
 is in its `content/` directory. Read it when a protocol question comes up; don't change it from here.
@@ -64,7 +83,7 @@ directly.
 ### The client core: `@magiden/client-core` (separate repo)
 
 Everything protocol-related lives in **`@magiden/client-core`**: GitHub `tearim/magid-client-core`, locally
-`C:\developer\magid-client-core` (extracted from this repo with its history on 2026-10-23). It is framework-free (no
+the sibling directory `../magid-client-core` (extracted from this repo with its history on 2026-10-23). It is framework-free (no
 React, no DOM) and has its own `CLAUDE.md`, `OPEN-ISSUES.md` and tests; **protocol, parsing and presentation-semantics
 changes are made there, never here.** This repo depends on the npm release (`magid-app/package.json`:
 `"@magiden/client-core": "^X.Y.Z"`); `npm install` puts it in `node_modules/@magiden/client-core` (`dist/` + `src/` for
@@ -154,7 +173,7 @@ another (each waits for the previous one's `onComplete`, unless it has a `defer`
 take their turn the same way. `OptionsModal` holds runtime prefs
 (server URL, XML selection, toggles, volume); `ServerStatsDashboard` is an admin/debug view over
 `server-stats`. `ToastContainer` renders the store's `toasts` queue (used for out-of-sync/error
-notices, not routine narration). The Reset button, the XML picker and Server Stats are shown only when `can(…)` allows
+notices, not routine narration). The Restart story button, the XML picker and Server Stats are shown only when `can(…)` allows
 `reload-xml`, `set-xml` and `server-stats` **and** `mayUse(…)` allows the caller `restart`, `choose-story` and
 `monitor` (everything until the server announces its categories; older servers don't).
 
@@ -227,6 +246,7 @@ Don't implement it without checking whether the JFX client's behavior has actual
 ### Operator config vs. user options
 
 `magid-app/src/config/clientConfig.ts` is a compiled-in, non-user-editable flag set for the operator/story
-owner (e.g. whether to show the Connect/Reset Server buttons; an embedding page overrides it per instance with
+owner (e.g. whether to show the Connect and Restart story buttons,
+`showConnectButton`/`showResetServerButton`; an embedding page overrides it per instance with
 `MagidMountOptions.clientConfig`, read through `useClientConfig()`) — distinct from `OptionsModal`,
 which holds end-user-adjustable runtime preferences.
