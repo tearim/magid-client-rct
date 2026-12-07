@@ -17,7 +17,7 @@ import styles from './App.module.css';
 export default function App() {
   const { elements, isLoading, error, baseUrl, setBaseUrl, sendCommand, selectStory, resetStory, can, mayUse, connected,
           menuClass, sessionId, endSession, serverConnected, connectivityBlockedError, serverName, lobby,
-          enterLobby } = useMagidStore();
+          enterLobby, refreshXmlList } = useMagidStore();
 
   const impliedMenuClass = useImpliedClasses(menuClass);
   const prefs = usePrefs();
@@ -120,6 +120,15 @@ export default function App() {
     await sendCommand('');
   };
 
+  // What the header offers follows the screen. Restart story and Refresh act on the story on screen; on the server
+  // lobby there is none (▶ Begin starts one), and Connect has nothing left to do there either. A scene being fetched
+  // counts as on screen, so the buttons don't blink between scenes.
+  const lobbyShown = serverConnected && (lobby || (elements.length === 0 && !isLoading));
+  const storyShown = !lobby && (elements.length > 0 || (isLoading && !!sessionId));
+
+  // Ending the session from the server lobby ends no story: to the player it is leaving the server.
+  const endSessionLabel = lobbyShown ? 'Disconnect' : 'End session';
+
   const handleBaseUrlChange = (url: string) => {
     setBaseUrl(url);
   };
@@ -170,7 +179,7 @@ export default function App() {
         {isLoading && <span className={styles.spinner} aria-label="Loading" />}
 
         <div className="mg-header__actions">
-          {can('reload-xml') && mayUse('restart') && (
+          {storyShown && can('reload-xml') && mayUse('restart') && (
             <button
               className="mg-btn mg-ghost mg-btn--warm"
               onClick={handleResetServer}
@@ -181,7 +190,7 @@ export default function App() {
               Restart story
             </button>
           )}
-          {clientConfig.showConnectButton && (
+          {clientConfig.showConnectButton && !lobbyShown && (
             <button
               className="mg-btn mg-ghost mg-btn--neutral"
               onClick={handleConnect}
@@ -195,10 +204,21 @@ export default function App() {
                 : <><svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 2v3M10 2v3"/><path d="M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0z"/><path d="M8 11v3"/></svg>Connect</>}
             </button>
           )}
+          {lobbyShown && sessionId && can('list-xmls') && can('set-xml') && mayUse('choose-story') && (
+            <button
+              className="mg-btn mg-ghost mg-btn--neutral"
+              onClick={() => void refreshXmlList()}
+              disabled={isLoading}
+              title="Load the list of stories from the server again"
+            >
+              <svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M13 2.5v3h-3"/></svg>
+              Refresh list
+            </button>
+          )}
           {sessionId && (
             confirmEndSession ? (
               <span className={styles.endSessionConfirm}>
-                End session?
+                {endSessionLabel}?
                 <button
                   className="mg-btn mg-btn--sm mg-ghost mg-btn--danger"
                   disabled={isLoading}
@@ -220,7 +240,7 @@ export default function App() {
                 onClick={() => setConfirmEndSession(true)}
               >
                 <svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v6"/><path d="M4.6 4.6a5 5 0 1 0 6.8 0"/></svg>
-                End session
+                {endSessionLabel}
               </button>
             )
           )}
