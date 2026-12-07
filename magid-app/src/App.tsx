@@ -126,6 +126,9 @@ export default function App() {
   const lobbyShown = serverConnected && (lobby || (elements.length === 0 && !isLoading));
   const storyShown = !lobby && (elements.length > 0 || (isLoading && !!sessionId));
 
+  // Ending the session from the server lobby ends no story: to the player it is leaving the server.
+  const endSessionLabel = lobbyShown ? 'Disconnect' : 'End session';
+
   const handleBaseUrlChange = (url: string) => {
     setBaseUrl(url);
   };
@@ -215,7 +218,7 @@ export default function App() {
           {sessionId && (
             confirmEndSession ? (
               <span className={styles.endSessionConfirm}>
-                End session?
+                {endSessionLabel}?
                 <button
                   className="mg-btn mg-btn--sm mg-ghost mg-btn--danger"
                   disabled={isLoading}
@@ -237,7 +240,7 @@ export default function App() {
                 onClick={() => setConfirmEndSession(true)}
               >
                 <svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v6"/><path d="M4.6 4.6a5 5 0 1 0 6.8 0"/></svg>
-                End session
+                {endSessionLabel}
               </button>
             )
           )}

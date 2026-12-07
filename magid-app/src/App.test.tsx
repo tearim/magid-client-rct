@@ -60,6 +60,7 @@ describe('the header’s buttons', () => {
     expect(headerButton('Restart story')).toBeDefined();
     expect(headerButton('Refresh')).toBeDefined();
     expect(headerButton('End session')).toBeDefined();
+    expect(headerButton('Disconnect')).toBeUndefined();
     expect(headerButton('Connect')).toBeUndefined();
   });
 
@@ -75,7 +76,7 @@ describe('the header’s buttons', () => {
     expect(headerButton('End session')).toBeUndefined();
   });
 
-  it('offers Refresh list and End session on the server lobby after Connect', async () => {
+  it('offers Refresh list and Disconnect on the server lobby after Connect', async () => {
     localStorage.setItem(PREF_KEYS.SESSION_ENDED, 'true');
     fakeServer();
     await mountApp();
@@ -83,7 +84,8 @@ describe('the header’s buttons', () => {
 
     expect(element.textContent).toContain('Default story');  // precondition: the server lobby is on screen
     expect(headerButton('Refresh list')).toBeDefined();
-    expect(headerButton('End session')).toBeDefined();
+    expect(headerButton('Disconnect')).toBeDefined();
+    expect(headerButton('End session')).toBeUndefined();
     expect(headerButton('Restart story')).toBeUndefined();
     expect(headerButton('Refresh')).toBeUndefined();
     expect(headerButton('Connect')).toBeUndefined();
@@ -101,6 +103,19 @@ describe('the header’s buttons', () => {
     await click(headerButton('Refresh list'));
 
     expect(element.textContent).toContain('Lighthouse');
+  });
+
+  it('ends the session with Disconnect on the server lobby', async () => {
+    localStorage.setItem(PREF_KEYS.SESSION_ENDED, 'true');
+    fakeServer();
+    await mountApp();
+    await click(headerButton('Connect'));
+    await click(headerButton('Disconnect'));
+    await click(headerButton('Yes'));
+
+    expect(element.textContent).not.toContain('All stories');  // the server lobby is left
+    expect(headerButton('Connect')).toBeDefined();
+    expect(headerButton('Disconnect')).toBeUndefined();
   });
 
   it('offers Refresh list only on the server lobby', async () => {
