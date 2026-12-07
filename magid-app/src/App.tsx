@@ -120,6 +120,12 @@ export default function App() {
     await sendCommand('');
   };
 
+  // What the header offers follows the screen. Restart story and Refresh act on the story on screen; on the server
+  // lobby there is none (▶ Begin starts one), and Connect has nothing left to do there either. A scene being fetched
+  // counts as on screen, so the buttons don't blink between scenes.
+  const lobbyShown = serverConnected && (lobby || (elements.length === 0 && !isLoading));
+  const storyShown = !lobby && (elements.length > 0 || (isLoading && !!sessionId));
+
   const handleBaseUrlChange = (url: string) => {
     setBaseUrl(url);
   };
@@ -170,7 +176,7 @@ export default function App() {
         {isLoading && <span className={styles.spinner} aria-label="Loading" />}
 
         <div className="mg-header__actions">
-          {can('reload-xml') && mayUse('restart') && (
+          {storyShown && can('reload-xml') && mayUse('restart') && (
             <button
               className="mg-btn mg-ghost mg-btn--warm"
               onClick={handleResetServer}
@@ -181,7 +187,7 @@ export default function App() {
               Restart story
             </button>
           )}
-          {clientConfig.showConnectButton && (
+          {clientConfig.showConnectButton && !lobbyShown && (
             <button
               className="mg-btn mg-ghost mg-btn--neutral"
               onClick={handleConnect}
