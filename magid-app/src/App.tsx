@@ -17,7 +17,7 @@ import styles from './App.module.css';
 export default function App() {
   const { elements, isLoading, error, baseUrl, setBaseUrl, sendCommand, selectStory, resetStory, can, mayUse, connected,
           menuClass, sessionId, endSession, serverConnected, connectivityBlockedError, serverName, lobby,
-          enterLobby } = useMagidStore();
+          enterLobby, refreshXmlList } = useMagidStore();
 
   const impliedMenuClass = useImpliedClasses(menuClass);
   const prefs = usePrefs();
@@ -199,6 +199,17 @@ export default function App() {
               {sessionId
                 ? <><svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M13 2.5v3h-3"/></svg>Refresh</>
                 : <><svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 2v3M10 2v3"/><path d="M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0z"/><path d="M8 11v3"/></svg>Connect</>}
+            </button>
+          )}
+          {lobbyShown && sessionId && can('list-xmls') && can('set-xml') && mayUse('choose-story') && (
+            <button
+              className="mg-btn mg-ghost mg-btn--neutral"
+              onClick={() => void refreshXmlList()}
+              disabled={isLoading}
+              title="Load the list of stories from the server again"
+            >
+              <svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M13 2.5v3h-3"/></svg>
+              Refresh list
             </button>
           )}
           {sessionId && (
