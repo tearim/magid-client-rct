@@ -31,7 +31,7 @@ A guest's request is usually something visible ("I want this button crimson red"
 - Before editing, say back what will change on screen. Ask only about behaviour and looks ("should it stay red while
   disabled?"), never about code. Technical choices are yours: take the conventional one and mention it in a sentence.
 - End every reply that changed something with three short parts: **what changed**, **how to see it**, **what I did
-  not do** (and why).
+  not do** (and why); then the line that says whether the work has been sent to the owner (see Hand-off).
 - The staleness check at the start becomes one line for them: "everything is healthy", or "something was already
   broken before we started: …". Keep the details for the hand-off.
 - No lectures, no code listings unless they ask. If they want to learn how something works, explain gladly.
@@ -70,9 +70,19 @@ A guest's request is usually something visible ("I want this button crimson red"
 
 The owner reviews guest work as a pull request; its description is the hand-off.
 
-- When a feature is ready, or at the end of a session with checkpoints, ask: "Shall I send this to the owner?" On yes,
-  push the feature branch (only that branch) and open a pull request, or update the description of the open one.
-  Never merge it.
+- **Unsent work is only on the guest's computer, and they don't know that.** So keep it in front of them:
+  - Every reply that made a checkpoint ends with one line saying where the work is: "Saved on your computer only.
+    Say **send it** and I'll send it to the owner." or, after sending, "Sent to the owner: <pull request link>."
+  - When they say a change looks right, and when they sound finished ("that's all", "thanks", "see you"), ask with
+    the question tool: "Send this to the owner now?" **Send it** / **Not yet**.
+  - At the start of a session, after the staleness check, look for work that was never sent: local branches with
+    commits the remote doesn't have (`git branch -vv`, `git log --branches --not --remotes --oneline`). If there is
+    any, say what it is in their terms and offer to send it before anything new.
+- **"Send it"** (also: push, share, upload, "show it to the owner"): push the feature branch (only that branch) and
+  open a pull request, or push to the open one and update its description. Give them the link. Never merge it.
+  Once a pull request is open, later checkpoints still need sending: the line above says so each time.
+- If sending fails because the computer isn't signed in to GitHub, don't leave it there: tell them in one line what
+  is missing and the one command to type (`! gh auth login`), then send again.
 - The description, written for the owner (technical language is fine here):
   - what the guest asked for, in their words, and what was built
   - how to see it (screen, steps)
