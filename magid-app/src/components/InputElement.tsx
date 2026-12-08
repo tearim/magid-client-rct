@@ -80,6 +80,19 @@ export function InputElement({ data }: Props) {
   const inputType = data['input-type'] ?? 'text';
   const isAsync = (data['input-async'] ?? "").toLowerCase() === 'true';
   const render = INPUT_TYPE_RENDERERS[inputType];
+
+  // before the early return below: a hook must run on every render, also for an unknown input-type
+  useEffect(() => {
+    if ( firstRun.current ) {
+      firstRun.current = false;
+      return;
+    }
+    // Only trigger the command if it's async AND the debounced value actually changed
+    if (isAsync && debouncedValue) {
+     void storeApi.getState().sendCommand('update-symbol');
+    }
+  }, [debouncedValue, isAsync, storeApi]);
+
   if (!render) {
     console.warn(`[magid] Unknown input-type: ${inputType}`);
     return null;
@@ -93,17 +106,6 @@ export function InputElement({ data }: Props) {
       console.log("async")
     }
   };
-
-  useEffect(() => {
-    if ( firstRun.current ) {
-      firstRun.current = false;
-      return;
-    }
-    // Only trigger the command if it's async AND the debounced value actually changed
-    if (isAsync && debouncedValue) {
-     void storeApi.getState().sendCommand('update-symbol');
-    }
-  }, [debouncedValue, isAsync, storeApi]);
 
   return (
     <span className="magid-input-wrapper">

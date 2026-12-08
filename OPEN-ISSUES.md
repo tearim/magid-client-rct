@@ -22,9 +22,9 @@ Delete an entry once it's resolved. Each entry: what's wrong, where, why it matt
 
 ## Tooling / hygiene
 
-### H1. Lint baseline (magid-app): 14 errors (2026-11-08; 15 errors and 1 warning before useTypewriter used the core's typingSchedule)
-- Mostly `react-hooks` rules (setState synchronously inside effects, reading/writing refs during render, a `useEffect`
-  after an early return in `InputElement.tsx`) plus `prefer-const`.
-  Files: `App.tsx`, `InputElement.tsx`, `MagidRoot.tsx`, `NarrationText.tsx` (most), `ResponsesContainer.tsx`,
+### H1. Lint baseline (magid-app): 13 errors (2026-12-07; 14 before `InputElement`'s effect moved above its early return)
+- Mostly `react-hooks` rules (setState synchronously inside effects, reading/writing refs during render)
+  plus `prefer-const`.
+  Files: `App.tsx`, `MagidRoot.tsx`, `NarrationText.tsx` (most), `ResponsesContainer.tsx`,
   `ServerStatsDashboard.tsx`, `ToastContainer.tsx`, `useTypewriter.ts`, `renderText.tsx`.
 - `npm run lint` lists them; `npx eslint . --fix` handles the 3 `prefer-const`.

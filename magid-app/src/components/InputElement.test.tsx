@@ -62,4 +62,20 @@ describe('InputElement', () => {
 
     expect(container.querySelector('input')?.style.width).toBe('300px');
   });
+
+  it('an input whose type becomes unknown renders nothing', () => {
+    render(input({ 'input-type': 'text' }));
+
+    render(input({ 'input-type': 'date' }));
+
+    expect(container.querySelector('.magid-input-wrapper')).toBeNull();
+  });
+
+  it('an input whose type becomes known is rendered', () => {
+    render(input({ 'input-type': 'date' }));
+
+    render(input({ 'input-type': 'text' }));
+
+    expect(container.querySelector('input')?.name).toBe('user-input-msg');
+  });
 });
