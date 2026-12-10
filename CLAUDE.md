@@ -192,8 +192,11 @@ file-request-token for server files (added at render time; it can change). `Imag
 
 Two independent CSS mechanisms exist — don't confuse them:
 - `magid-app/src/lib/cssUtils.ts` (`createStylesheetSync(target)` → `sync`/`clear`, one per instance) fetches
-  server-hosted stylesheets (the core's `state.stylesheets`) with `cmd=resolve-magid-protocol`. Full app: `<link>`
-  tags, with a blob URL when the session header must be sent (since `<link href>` can't carry headers). Embedded:
+  server-hosted stylesheets (the core's `state.stylesheets`) as the server has them, and resolves their
+  `url(magid:///…)` itself with the client's server address and the file-request-token (`resolveStylesheetAnchors`;
+  not `cmd=resolve-magid-protocol`, where the server would use its own address, unreachable behind a proxy or a
+  tunnel). Full app: `<link>` tags, with a blob URL when the sheet had anchors or the session header must be sent
+  (since `<link href>` can't carry headers). Embedded:
   `<style>`s with the sheet scoped by the core's `scopeStylesheet` (see Mounting).
 - The core's `parseMagidCss` turns inline per-element `css` strings into a `style` object (incl. `-mg-abs-x`/`-y`).
   `MenuScene` still applies `menu-css` raw via `style.cssText` and passes `-mg-window-width/height` to

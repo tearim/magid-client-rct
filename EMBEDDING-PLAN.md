@@ -139,7 +139,7 @@ because of `@media`/`@supports` nesting, strings and comments.
 ### 8. Server side (not changed from here)
 
 - CORS: an embedding host page is a new origin. `magid.server.allowed-cors-origins` (now
-  `localhost,127.0.0.1`) must list it. The app's API calls and the CSS fetches (`resolve-magid-protocol`) both need
+  `localhost,127.0.0.1`) must list it. The app's API calls and the story CSS fetches both need
   it. Document this in the embedding docs. `Magid-Session` is already in the server's allowed CORS headers.
 
 ## Steps
