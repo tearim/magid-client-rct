@@ -190,6 +190,31 @@ npm run build
 
 Build output is generated in `magid-app/dist/`.
 
+### Runtime configuration: `config.json`
+
+A `config.json` beside `index.html` decides, when the app starts, which servers and stories the player may reach
+(Magid's `development-docs/PACKAGING-PLAN.md`, decision D1). One build serves every setup; Magid's packaging tool
+writes the file. Without it, the app is as before: the player chooses servers and stories.
+
+```json
+{
+  "client-servers-freedom": "bound",
+  "client-server": "/magid",
+  "client-story-freedom": "bound",
+  "client-story": "versicherung-story/integria-versicherung.xml"
+}
+```
+
+- `client-servers-freedom` and `client-story-freedom`: `open` (the default), `closed` or `bound`. A bound story needs
+  a bound server.
+- `client-server`: the one server, absolute or relative to the page (`/magid` behind a reverse proxy).
+- `client-story`: optional; without it the server's default story plays.
+- Bound server and story: only the story is shown, with no welcome page, lobby, header, End session or Options; a
+  link's `?magidServer=` can't send the client elsewhere.
+- Built so far: open/open and bound/bound. A configuration the client can't follow (another combination, a bound
+  server without an address, invalid JSON) shows an error instead of the app. An HTML page in place of the file (a
+  server's single-page fallback) counts as no file.
+
 ## Embedding Magid in a page
 
 Magid can also live inside one element of a page that isn't its own, without an iframe:

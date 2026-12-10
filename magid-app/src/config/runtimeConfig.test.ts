@@ -1,0 +1,137 @@
+import { describe, expect, it, vi } from 'vitest';
+import { loadRuntimeConfig, parseRuntimeConfig } from './runtimeConfig';
+
+const PAGE = 'https://stories.example/play/index.html';
+const BOUND = {
+  'client-servers-freedom': 'bound',
+  'client-server': '/magid',
+  'client-story-freedom': 'bound',
+  'client-story': 'versicherung-story/integria-versicherung.xml',
+};
+
+describe('parseRuntimeConfig', () => {
+  it('reads a bound server and a bound story as a story-only client', () => {
+    expect(parseRuntimeConfig(BOUND, PAGE)).toEqual({
+      kind: 'config',
+      options: {
+        baseUrl: 'https://stories.example/magid',
+        story: 'versicherung-story/integria-versicherung.xml',
+        chrome: 'story',
+      },
+    });
+  });
+
+  it('keeps an absolute server address, without a trailing slash', () => {
+    const result = parseRuntimeConfig({ ...BOUND, 'client-server': 'https://other.example/magid/' }, PAGE);
+
+    expect(result.kind === 'config' && result.options.baseUrl).toBe('https://other.example/magid');
+  });
+
+  it('leaves the story to the server when none is named', () => {
+    const { 'client-story': _omitted, ...withoutStory } = BOUND;
+    void _omitted;
+
+    const result = parseRuntimeConfig(withoutStory, PAGE);
+
+    expect(result.kind).toBe('config');
+    expect(result.kind === 'config' && result.options.story).toBeUndefined();
+  });
+
+  it('ignores case and spaces in a freedom', () => {
+    const result = parseRuntimeConfig({ ...BOUND, 'client-servers-freedom': ' Bound ' }, PAGE);
+
+    expect(result.kind).toBe('config');
+  });
+
+  it('reads open and open as no configuration', () => {
+    expect(parseRuntimeConfig({ 'client-servers-freedom': 'open', 'client-story-freedom': 'open' }, PAGE))
+      .toEqual({ kind: 'none' });
+  });
+
+  it('reads an empty object as no configuration', () => {
+    expect(parseRuntimeConfig({}, PAGE)).toEqual({ kind: 'none' });
+  });
+
+  it('refuses a bound story on a server that is not bound', () => {
+    const result = parseRuntimeConfig({ 'client-story-freedom': 'bound' }, PAGE);
+
+    expect(result.kind).toBe('error');
+    expect(result.kind === 'error' && result.message).toContain('needs client-servers-freedom "bound"');
+  });
+
+  it('refuses a bound server without its address', () => {
+    const { 'client-server': _omitted, ...withoutServer } = BOUND;
+    void _omitted;
+
+    const result = parseRuntimeConfig(withoutServer, PAGE);
+
+    expect(result.kind === 'error' && result.message).toContain('needs client-server');
+  });
+
+  it('refuses an unknown freedom, naming the key', () => {
+    const result = parseRuntimeConfig({ ...BOUND, 'client-story-freedom': 'locked' }, PAGE);
+
+    expect(result.kind === 'error' && result.message).toContain('client-story-freedom: "locked"');
+  });
+
+  it('answers a closed freedom as not built yet', () => {
+    const result = parseRuntimeConfig({ 'client-servers-freedom': 'closed' }, PAGE);
+
+    expect(result.kind === 'error' && result.message).toContain('not built yet');
+  });
+
+  it('answers a bound server with open stories as not built yet', () => {
+    const result = parseRuntimeConfig({ 'client-servers-freedom': 'bound', 'client-server': '/magid' }, PAGE);
+
+    expect(result.kind === 'error' && result.message).toContain('not built yet');
+  });
+
+  it('refuses a configuration that is not an object', () => {
+    expect(parseRuntimeConfig(['bound'], PAGE).kind).toBe('error');
+  });
+
+  it('refuses a blank story name', () => {
+    const result = parseRuntimeConfig({ ...BOUND, 'client-story': '  ' }, PAGE);
+
+    expect(result.kind === 'error' && result.message).toContain('client-story');
+  });
+});
+
+describe('loadRuntimeConfig', () => {
+  function answering(body: string, init: ResponseInit) {
+    return vi.fn<typeof fetch>(async () => new Response(body, init));
+  }
+
+  it('reads config.json beside the page, not from the cache', async () => {
+    const fetchMock = answering(JSON.stringify(BOUND), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+    const result = await loadRuntimeConfig(fetchMock, PAGE);
+
+    expect(result.kind).toBe('config');
+    expect(fetchMock).toHaveBeenCalledWith('https://stories.example/play/config.json', { cache: 'no-store' });
+  });
+
+  it('reads a missing file as no configuration', async () => {
+    expect(await loadRuntimeConfig(answering('', { status: 404 }), PAGE)).toEqual({ kind: 'none' });
+  });
+
+  it('reads an HTML page in its place as no configuration', async () => {
+    const fetchMock = answering('<!doctype html><html></html>', {
+      status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    });
+
+    expect(await loadRuntimeConfig(fetchMock, PAGE)).toEqual({ kind: 'none' });
+  });
+
+  it('reads a failed request as no configuration', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => { throw new TypeError('network'); });
+
+    expect(await loadRuntimeConfig(fetchMock, PAGE)).toEqual({ kind: 'none' });
+  });
+
+  it('refuses a file that is not JSON', async () => {
+    const result = await loadRuntimeConfig(answering('{ bound', { status: 200, headers: { 'Content-Type': 'application/json' } }), PAGE);
+
+    expect(result).toEqual({ kind: 'error', message: 'config.json is not valid JSON' });
+  });
+});

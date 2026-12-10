@@ -143,6 +143,10 @@ session resumes and only a new one loads `story`), `isolation: 'shadow'`, `stora
   story CSS goes there through the core's `scopeStylesheet(css, ':host')` (`@font-face`/`@property` into `<head>`);
   with `'none'` it's scoped to `[data-magid-mount="N"]` in `<head>`. The app's own CSS reaches a shadow root as
   `magid-embed.css` next to the script (embed build) or as mirrored Vite `<style>`s (dev).
+`main.tsx` doesn't mount directly: `startApp.ts` first reads `config.json` beside the page
+(`config/runtimeConfig.ts`, Magid's PACKAGING-PLAN D1; README "Runtime configuration"), and a bound/bound one mounts
+`chrome: 'story'` with its server and story, which win over the link's `?magidServer=`. Other freedoms (closed, a
+bound server with open stories) answer "not built yet" (PACKAGING-PLAN §9.2, P2b).
 Nothing in components may touch `document`/`window` directly: use the host (`useMagidHost()`).
 `index.css` only styles inside `.magid-app-root`; the full app's `<body>` rules are in `app-page.css` (main.tsx only).
 
