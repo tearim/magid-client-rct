@@ -81,24 +81,25 @@ export function ServerStatsDashboard({ baseUrl, onClose }: Props) {
   const [error, setError]             = useState<string | null>(null);
   const [updatedAt, setUpdatedAt]     = useState<Date | null>(null);
   const [pollSecs, setPollSecs]       = useState<PollSeconds>(5);
-  const [fetching, setFetching]       = useState(false);
+  const [fetching, setFetching]       = useState(true);  // the dashboard opens fetching
 
-  const doFetch = useCallback(async () => {
-    setFetching(true);
-    try {
-      const data = await fetchServerStats(baseUrl, sessionId ?? undefined);
+  // The stats arrive (or fail) later: nothing here changes state before the server answered.
+  const load = useCallback(() => fetchServerStats(baseUrl, sessionId ?? undefined).then(
+    (data) => {
       setStats(data);
       setError(null);
       setUpdatedAt(new Date());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Request failed');
-    } finally {
-      setFetching(false);
-    }
-  }, [baseUrl, sessionId]);
+    },
+    (e: unknown) => setError(e instanceof Error ? e.message : 'Request failed'),
+  ).finally(() => setFetching(false)), [baseUrl, sessionId]);
+
+  const doFetch = useCallback(() => {
+    setFetching(true);
+    return load();
+  }, [load]);
 
   // Fetch on mount and whenever baseUrl/sessionId changes
-  useEffect(() => { void doFetch(); }, [doFetch]);
+  useEffect(() => { void load(); }, [load]);
 
   // Polling
   useEffect(() => {

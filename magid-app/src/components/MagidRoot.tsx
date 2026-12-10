@@ -64,7 +64,9 @@ export function MagidRoot({ elements, onVisualComplete, busy = false }: Props) {
     setVisibleNarrationCount((count) => count + 1);
   }, []);
 
-  let queuedNarrationIndex = 0;
+  // Each element's turn among those revealed one after another (-1: not one of them, it shows at once).
+  const turns: number[] = [];
+  for (const el of elements) turns.push(isQueued(el) && getNarrationDeferMs(el) === 0 ? turns.filter((t) => t >= 0).length : -1);
 
   return (
       <div
@@ -94,8 +96,7 @@ export function MagidRoot({ elements, onVisualComplete, busy = false }: Props) {
             );
           }
 
-          const currentQueuedNarrationIndex = queuedNarrationIndex;
-          queuedNarrationIndex += 1;
+          const currentQueuedNarrationIndex = turns[i];
 
           if (currentQueuedNarrationIndex >= visibleNarrationCount) {
             return null;

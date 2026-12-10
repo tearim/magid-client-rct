@@ -21,13 +21,17 @@ function ToastItem({ id, message }: { id: string; message: string }) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const closeAnimTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const scheduleDismiss = useCallback((delayMs: number) => {
+  const startTimers = useCallback((delayMs: number) => {
     clearTimeout(timerRef.current);
     clearTimeout(closeAnimTimerRef.current);
-    setClosing(false);
     closeAnimTimerRef.current = setTimeout(() => setClosing(true), Math.max(delayMs - CLOSE_ANIM_MS, 0));
     timerRef.current = setTimeout(() => dismissToast(id), delayMs);
   }, [id, dismissToast]);
+
+  const scheduleDismiss = useCallback((delayMs: number) => {
+    setClosing(false);
+    startTimers(delayMs);
+  }, [startTimers]);
 
   const cancelDismiss = useCallback(() => {
     clearTimeout(timerRef.current);
@@ -35,13 +39,14 @@ function ToastItem({ id, message }: { id: string; message: string }) {
     setClosing(false);
   }, []);
 
+  // a new toast isn't closing: only the timers start
   useEffect(() => {
-    scheduleDismiss(DEFAULT_DISMISS_MS);
+    startTimers(DEFAULT_DISMISS_MS);
     return () => {
       clearTimeout(timerRef.current);
       clearTimeout(closeAnimTimerRef.current);
     };
-  }, [scheduleDismiss]);
+  }, [startTimers]);
 
   const handleTogglePin = (e: MouseEvent) => {
     e.stopPropagation();

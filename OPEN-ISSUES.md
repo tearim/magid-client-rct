@@ -7,24 +7,24 @@ Delete an entry once it's resolved. Each entry: what's wrong, where, why it matt
 
 ## Rendering
 
-### R7. An async text input loses focus when it sends `update-symbol` (2026-11-08)
-- `InputElement.tsx` sends `update-symbol` 500 ms after the value rests. The core clears `elements` while the request
-  runs, so `App.tsx` unmounts `MagidRoot` and remounts it with the response: the field being typed into is replaced.
-  The JFX client has the same problem (its R2), and magid-client-js (its R1).
-- Fix idea: remember the focused input's `input-name` and caret and restore them after the next render; or (core) keep
-  the previous elements during an `update-symbol` request.
+### R7. An async text input is replaced when it sends `update-symbol`: fixed in the core, not released (2026-12-08)
+- The cause was not the one noted here before (the core hasn't emptied `elements` during a request since 0.9.3). The
+  server answers `update-symbol` by drawing the same scene again, with a new random `text-anchor` and the field's
+  initial `input-value`; the core loaded that as a new scene (new `elements`, inputs put back to their initial
+  values), and `App.tsx` mounts every new `elements` afresh (`sceneKey`).
+- `../magid-client-core` (uncommitted, after 0.9.5): such an answer updates the scene in place. Nothing changed = the
+  same `state.elements`, so with the release this client keeps the field without any change here.
+- Left for this repo once the core is released (it changes nothing before):
+  - `App.tsx`: `key={sceneSerial}` in place of `sceneKey(elements)` (and `lib/sceneKey.ts` goes), so that an update
+    which does change the scene (a description showing the value typed) is no remount either.
+  - `MagidRoot.tsx` and `ResponsesContainer.tsx` start the reveal again (`visibleNarrationCount` 1) whenever
+    `elements` changes: that should follow the scene (`sceneSerial`), not the array.
+  - A component test: type into an async input, answer with the redrawn scene, expect the same `<input>` element,
+    still focused, with what was typed.
+- magid-client-js has the same entry (its R1); the core fix covers it the same way.
 
-### R8. A failing `audio.play()` call takes the whole app down (2026-11-08)
-- `hooks/useAudio.ts` calls `audio.play().catch(…)`. Where `play()` returns nothing (older browsers, jsdom), `.catch`
-  throws inside the effect, and with no error boundary React unmounts the app (blank page). Found while porting it to
-  magid-client-js.
-- Fix idea: `void Promise.resolve(audio.play()).catch(() => {})` in a try; and an error boundary around `MagidRoot`.
-
-## Tooling / hygiene
-
-### H1. Lint baseline (magid-app): 13 errors (2026-12-07; 14 before `InputElement`'s effect moved above its early return)
-- Mostly `react-hooks` rules (setState synchronously inside effects, reading/writing refs during render)
-  plus `prefer-const`.
-  Files: `App.tsx`, `MagidRoot.tsx`, `NarrationText.tsx` (most), `ResponsesContainer.tsx`,
-  `ServerStatsDashboard.tsx`, `ToastContainer.tsx`, `useTypewriter.ts`, `renderText.tsx`.
-- `npm run lint` lists them; `npx eslint . --fix` handles the 3 `prefer-const`.
+### R10. No error boundary around the story (2026-12-08; the second half of the former R8)
+- An exception while rendering or in an effect of anything under `MagidRoot` unmounts the whole app (blank page).
+  `useAudio` no longer throws (R8, fixed), but nothing catches the next such error.
+- Fix idea: an error boundary around `MagidRoot` in `App.tsx` (both chromes) that shows the error line and keeps the
+  header, so the player can Refresh or End session.

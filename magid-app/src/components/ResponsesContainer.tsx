@@ -59,7 +59,9 @@ export function ResponsesContainer({ elements }: Props) {
   }, []);
 
   const visible = elements.slice(0, unlockedCount);
-  let queuedNarrationIndex = 0;
+  // Each element's turn among those revealed one after another (-1: not one of them, it shows at once).
+  const turns: number[] = [];
+  for (const el of visible) turns.push(isQueued(el) && getNarrationDeferMs(el) === 0 ? turns.filter((t) => t >= 0).length : -1);
 
   return (
     <>
@@ -89,8 +91,7 @@ export function ResponsesContainer({ elements }: Props) {
           );
         }
 
-        const currentQueuedNarrationIndex = queuedNarrationIndex;
-        queuedNarrationIndex += 1;
+        const currentQueuedNarrationIndex = turns[i];
 
         if (currentQueuedNarrationIndex >= visibleNarrationCount) {
           return null;

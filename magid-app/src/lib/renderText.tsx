@@ -14,7 +14,7 @@ type TypingStyle = keyof typeof TypingStyle;
 // must not call hooks.  A single module-scoped cache is fine here because the
 // values are only used for short-lived animation-reset bookkeeping.
 let lastTimeCleared = Date.now();
-let lastRawLineUsed: string[] = [];
+const lastRawLineUsed: string[] = [];
 
 export function renderWithBreaks(text: string, typingStyle?: TypingStyle, animationResets:number = 0  ): ReactNode {
     const lines = text.split(/\r?\n/);
@@ -30,8 +30,8 @@ export function renderWithBreaks(text: string, typingStyle?: TypingStyle, animat
             const words = line.split(/\s/);
             return <Fragment key={i}>
                 {i > 0 && <br/>}
-                {words.map((word, _) => {
-                    let result = [];
+                {words.map((word) => {
+                    const result = [];
                     for ( let j = 0; j < word.length; j++) {
                         result.push(<span key={j} className={"animated"}>{word[j]}</span>)
                     }
@@ -73,7 +73,7 @@ export function renderWithBreaks(text: string, typingStyle?: TypingStyle, animat
              needToClear = false;
          }
          lastRawLineUsed[i] = line;
-         let words = line.trim().split(/\s+/);
+         const words = line.trim().split(/\s+/);
          if ( typingStyle === TypingStyle.byWordIsolating ) {
              return <Fragment key={i}>
                  {i > 0 && <br/>}

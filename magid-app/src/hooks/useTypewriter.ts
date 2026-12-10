@@ -11,7 +11,8 @@ interface TypewriterOptions {
 // Plays @magiden/client-core's typingSchedule (DCSTP_ offsets, typing by letter or word): returns the visible part of
 // the clean (marker-free) text. A complete text equals resolveCleanText(raw), also when the timeline is skipped.
 export function useTypewriter(raw: string, skip: boolean, options?: TypewriterOptions): string {
-  const [displayed, setDisplayed] = useState('');
+  // How much of which schedule is shown: a new schedule (another text, another speed) starts from nothing.
+  const [shown, setShown] = useState<{ steps: unknown; length: number } | null>(null);
   const typeEachLetter = options?.typeEachLetter === true;
   const typeEachWord = options?.typeEachWord === true;
   const typeElementMs = Number.isFinite(options?.typeElementMs) ? Number(options?.typeElementMs) : 0;
@@ -22,13 +23,13 @@ export function useTypewriter(raw: string, skip: boolean, options?: TypewriterOp
 
   useEffect(() => {
     if (steps.length === 0) return;
-    setDisplayed('');
-    const timers = steps.map((step) => setTimeout(() => setDisplayed(text.slice(0, step.length)), step.at));
+    const timers = steps.map((step) => setTimeout(() => setShown({ steps, length: step.length }), step.at));
     return () => {
       for (const t of timers) clearTimeout(t);
     };
-  }, [text, steps]);
+  }, [steps]);
 
   // Nothing to type: the whole text at once, without a blank first render (effects run after paint).
-  return steps.length === 0 ? text : displayed;
+  if (steps.length === 0) return text;
+  return shown?.steps === steps ? text.slice(0, shown.length) : '';
 }

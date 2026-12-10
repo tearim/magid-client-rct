@@ -182,6 +182,11 @@ notices, not routine narration). The Restart story button, the XML picker and Se
 `reload-xml`, `set-xml` and `server-stats` **and** `mayUse(…)` allows the caller `restart`, `choose-story` and
 `monitor` (everything until the server announces its categories; older servers don't).
 
+The header's buttons follow the screen (`App.tsx`: `storyShown`, `lobbyShown`; `App.test.tsx`): Restart story and
+Refresh only with a story on screen (a scene being fetched counts, so they don't blink between scenes); on the server
+lobby neither, nor Connect, but Refresh list (`refreshXmlList`, where the player may choose a story) and End session
+under the label Disconnect; on the welcome page Connect.
+
 `DetachedElement` follows the same single-source-of-truth pattern as the core's `ELEMENT_PARSERS`:
 `DETACHED_ELEMENT_RENDERERS` maps `element-type` → renderer (`input` → `InputElement`, `image` → `MagidImage`). Add new
 detached element types there. The core hands each detached element to the narration whose text holds its anchor, else

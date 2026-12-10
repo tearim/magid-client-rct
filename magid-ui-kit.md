@@ -454,6 +454,9 @@ Usage rules:
 - Header trio share shape, fill and text colour; they differ only in icon and
   edge colour: Restart story `--warm` (⏮), Connect `--neutral` (plug; Refresh ↻ while there is a session),
   End session `--danger` (power).
+- The header offers only what does something on the screen it is on. Story on screen: Restart story, Refresh,
+  End session. Server lobby: Refresh list `--neutral` (↻; loads the server's stories again) and End session under
+  the name Disconnect (the same `--danger` button); no Restart story, no Connect/Refresh. Welcome page: Connect.
 - No solid Crimson-filled buttons. The only solid Crimson fills are the logo
   and the unread badge.
 

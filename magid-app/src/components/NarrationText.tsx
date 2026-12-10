@@ -22,10 +22,13 @@ export function NarrationText({ data, onComplete }: Props) {
   const rawText = data.narration ?? data.text ?? '';
   const deferMs = data.defer ? parseInt(data.defer, 10) : 0;
   const normalizedDeferMs = Number.isFinite(deferMs) ? deferMs : 0;
-  const [visible, setVisible] = useState(normalizedDeferMs === 0);
-  const [skipTimelines, setSkipTimelines] = useState(false);
-  const completionReportedRef = useRef(false);
   const prefs = usePrefs();
+  // A deferred text shows once its wait is over; another text, or another wait, waits again.
+  const deferKey = `${normalizedDeferMs}:${rawText}`;
+  const [waitedFor, setWaitedFor] = useState<string | null>(null);
+  const visible = normalizedDeferMs === 0 || waitedFor === deferKey;
+  const [skipTimelines, setSkipTimelines] = useState(() => prefs.getBoolean(PREF_KEYS.NARRATION_IGNORE_TEXT_TL));
+  const completionReportedRef = useRef(false);
   const { keyTarget } = useMagidHost();
   const className = useImpliedClasses(data.class);
   const htmlPolicy = useMagidStore((s) => s.htmlPolicy);
@@ -41,18 +44,13 @@ export function NarrationText({ data, onComplete }: Props) {
   );
 
   useEffect(() => {
-    setSkipTimelines(prefs.getBoolean(PREF_KEYS.NARRATION_IGNORE_TEXT_TL));
-  }, [prefs]);
-
-  useEffect(() => {
     completionReportedRef.current = false;
-    setVisible(normalizedDeferMs === 0);
 
     if (normalizedDeferMs === 0) return;
 
-    const t = setTimeout(() => setVisible(true), normalizedDeferMs);
+    const t = setTimeout(() => setWaitedFor(deferKey), normalizedDeferMs);
     return () => clearTimeout(t);
-  }, [rawText, normalizedDeferMs]);
+  }, [deferKey, normalizedDeferMs]);
 
   useEffect(() => {
     // The window in the full app; the Magid area (while it has focus) when embedded.

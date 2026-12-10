@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { MagidRoot } from './components/MagidRoot';
 import { sceneKey } from './lib/sceneKey';
 import { WelcomePage } from './components/WelcomePage';
@@ -15,7 +15,7 @@ import { DEFAULT_SERVER } from './embed/options';
 import styles from './App.module.css';
 
 export default function App() {
-  const { elements, isLoading, error, baseUrl, setBaseUrl, sendCommand, selectStory, resetStory, can, mayUse, connected,
+  const { elements, isLoading, baseUrl, setBaseUrl, sendCommand, selectStory, resetStory, can, mayUse, connected,
           menuClass, sessionId, endSession, serverConnected, connectivityBlockedError, serverName, lobby,
           enterLobby, refreshXmlList } = useMagidStore();
 
@@ -35,13 +35,13 @@ export default function App() {
   const [focusOnUrl, setFocusOnUrl]          = useState(false);
   const [confirmEndSession, setConfirmEndSession] = useState(false);
   const [statusMsg, setStatusMsg]       = useState('');
-  const statusTimerRef = { current: 0 as ReturnType<typeof setTimeout> };
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const showMessage = useCallback((text: string, durationMs = 5000) => {
     setStatusMsg(text);
     clearTimeout(statusTimerRef.current);
     statusTimerRef.current = setTimeout(() => setStatusMsg(''), durationMs);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   // Startup sequence
   useEffect(() => {
@@ -85,10 +85,10 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Show server errors in the status bar
-  useEffect(() => {
-    if (error) showMessage(error);
-  }, [error, showMessage]);
+  // Show server errors in the status bar, each as it arrives
+  useEffect(() => storeApi.subscribe((state, previous) => {
+    if (state.error && state.error !== previous.error) showMessage(state.error);
+  }), [storeApi, showMessage]);
 
   // Save the URL to history the first time a session is established, with the server's name once it is known.
   useEffect(() => {

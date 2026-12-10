@@ -19,6 +19,9 @@ A major design overhaul, bugfixes and new features (on `@magiden/client-core` 0.
   server lobby, which lists its stories (the default one, the last five played there, all of them), each with
   ▶ Begin. Options: Arm (set the story in the current session) and ▶ Begin (connect if needed, set it, start it).
 - **The header:** Restart story (was "Reset server"); Connect reads Refresh while there is a session.
+  Since 0.3.0 the header offers only what does something on the screen it is on: Restart story and Refresh with a
+  story on screen; on the server lobby Refresh list (loads the server's stories again) and Disconnect (End session
+  under the name it has there); on the welcome page Connect.
 - **An ended session stays ended:** after End session the client connects again only when you ask it to.
 - **Shared links** may name the server: `?magidServer=/magid` (or an absolute URL); see "Run in development".
 - **Fixes:** server errors show the server's own message instead of "Cannot synchronize"; readable Server Stats
@@ -70,7 +73,7 @@ This React client is the web counterpart of the JavaFX client and follows the sa
 
 - `useMagidCommand` exposes a stable command callback that routes user actions into store-driven server requests.
 - `useTypewriter` implements timeline-aware progressive text rendering (`DCSTP_...`) with cleanup-safe timers.
-- `useAudio` attaches/cleans looping background audio per scene.
+- `useAudio` attaches/cleans looping background audio per scene; the volume follows without restarting the track.
 
 ### API layer (`magid-app/src/api`)
 
