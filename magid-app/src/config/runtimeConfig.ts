@@ -1,20 +1,23 @@
-import type { MagidMountOptions } from '../embed/options';
+import type { Freedom, MagidMountOptions } from '../embed/options';
+
+export type { Freedom } from '../embed/options';
 
 // The client's runtime configuration: `config.json` beside index.html, read at start (Magid
 // development-docs/PACKAGING-PLAN.md, D1). `magid package` writes it from a scroll, in the scroll's words; one
 // released build serves every freedom. Without the file the app is today's: the player chooses servers and stories.
 //
 //   {
-//     "client-servers-freedom": "bound",          // open (default), closed or bound
+//     "client-servers-freedom": "closed",         // open (default), closed or bound
+//     "client-servers": ["/magid", "https://b.example/magid"],   // with closed: the pool, absolute or relative
 //     "client-server": "/magid",                  // with bound: the one server, absolute or relative to the page
-//     "client-story-freedom": "bound",            // open (default), closed or bound; bound needs a bound server
-//     "client-story": "versicherung-story/integria-versicherung.xml"   // optional: else the server's default story
+//     "client-story-freedom": "closed",           // open (default), closed or bound; bound needs a bound server
+//     "client-stories": ["oasis/oasis.xml"],      // with closed: the stories the player may begin
+//     "client-story": "versicherung-story/integria-versicherung.xml"   // with bound, optional: else the server's default
 //   }
 //
-// Built so far: open/open (as without the file) and bound/bound (only the story: no welcome page, lobby, header,
-// End session or Options). The other combinations answer "not built yet" (PACKAGING-PLAN §9.2, P2b).
-
-export type Freedom = 'open' | 'closed' | 'bound';
+// Servers: open, the player sets any (the Options); closed, the welcome page offers the pool and nothing else; bound,
+// one server, no server to choose. Stories: open, the lobby offers what the server lists; closed, only the pool;
+// bound (on a bound server), only the story: no welcome page, lobby, header, End session or Options.
 
 export const RUNTIME_CONFIG_FILE = 'config.json';
 
@@ -41,6 +44,27 @@ function isFreedom(value: Freedom | string): value is Freedom {
   return (FREEDOMS as readonly string[]).includes(value);
 }
 
+// A server address resolved against the page, without a trailing slash; undefined when it is no address.
+function address(value: string, pageHref: string): string | undefined {
+  try {
+    return new URL(value.trim(), pageHref).toString().replace(/\/+$/, '');
+  } catch {
+    return undefined;
+  }
+}
+
+// A list of non-blank strings, trimmed; a message when it is anything else.
+function names(raw: Record<string, unknown>, key: string, what: string): string[] | string {
+  const value = raw[key];
+  if (!Array.isArray(value) || value.length === 0) return `${key} must list ${what}`;
+  const result: string[] = [];
+  for (const item of value) {
+    if (typeof item !== 'string' || !item.trim()) return `${key} must list ${what}: "${String(item)}" is not one`;
+    result.push(item.trim());
+  }
+  return result;
+}
+
 // Turns the parsed config.json into mount options. `pageHref` resolves a relative server address.
 export function parseRuntimeConfig(raw: unknown, pageHref: string): RuntimeConfigResult {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
@@ -57,31 +81,41 @@ export function parseRuntimeConfig(raw: unknown, pageHref: string): RuntimeConfi
   if (storyFreedom === 'bound' && serversFreedom !== 'bound') {
     return { kind: 'error', message: 'client-story-freedom "bound" needs client-servers-freedom "bound": one story from one server' };
   }
-  if (serversFreedom !== 'bound' || storyFreedom !== 'bound') {
-    return {
-      kind: 'error',
-      message: `client-servers-freedom "${serversFreedom}" with client-story-freedom "${storyFreedom}" is not built yet`,
-    };
+
+  const options: MagidMountOptions = { serverFreedom: serversFreedom };
+  if (serversFreedom === 'bound') {
+    const server = config['client-server'];
+    if (typeof server !== 'string' || !server.trim()) {
+      return { kind: 'error', message: 'client-servers-freedom "bound" needs client-server: the one server' };
+    }
+    const baseUrl = address(server, pageHref);
+    if (!baseUrl) return { kind: 'error', message: `client-server: "${server}" is not an address` };
+    options.baseUrl = baseUrl;
+  } else if (serversFreedom === 'closed') {
+    const pool = names(config, 'client-servers', 'the servers of client-servers-freedom "closed"');
+    if (typeof pool === 'string') return { kind: 'error', message: pool };
+    const servers: string[] = [];
+    for (const server of pool) {
+      const resolved = address(server, pageHref);
+      if (!resolved) return { kind: 'error', message: `client-servers: "${server}" is not an address` };
+      servers.push(resolved);
+    }
+    options.servers = servers;
   }
 
-  const server = config['client-server'];
-  if (typeof server !== 'string' || !server.trim()) {
-    return { kind: 'error', message: 'client-servers-freedom "bound" needs client-server: the one server' };
+  if (storyFreedom === 'bound') {
+    const story = config['client-story'];
+    if (story !== undefined && (typeof story !== 'string' || !story.trim())) {
+      return { kind: 'error', message: 'client-story must name a story (its id on the server), or be left out' };
+    }
+    options.story = typeof story === 'string' ? story.trim() : undefined;
+    options.chrome = 'story';
+  } else if (storyFreedom === 'closed') {
+    const stories = names(config, 'client-stories', 'the stories of client-story-freedom "closed"');
+    if (typeof stories === 'string') return { kind: 'error', message: stories };
+    options.stories = stories;
   }
-  let baseUrl: string;
-  try {
-    baseUrl = new URL(server.trim(), pageHref).toString().replace(/\/+$/, '');
-  } catch {
-    return { kind: 'error', message: `client-server: "${server}" is not an address` };
-  }
-  const story = config['client-story'];
-  if (story !== undefined && (typeof story !== 'string' || !story.trim())) {
-    return { kind: 'error', message: 'client-story must name a story (its id on the server), or be left out' };
-  }
-  return {
-    kind: 'config',
-    options: { baseUrl, story: typeof story === 'string' ? story.trim() : undefined, chrome: 'story' },
-  };
+  return { kind: 'config', options };
 }
 
 // Reads config.json next to the page. A missing file (or one that can't be fetched) is no configuration, and so is an

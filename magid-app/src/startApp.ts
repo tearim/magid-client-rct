@@ -1,5 +1,5 @@
 import { mountMagid, type MagidHandle } from './embed/mountMagid';
-import { serverFromLink, type MagidMountOptions } from './embed/options';
+import { normalizeServer, serverFromLink, type MagidMountOptions } from './embed/options';
 import { loadRuntimeConfig } from './config/runtimeConfig';
 
 // Starts the full app in `root`: reads config.json beside the page (config/runtimeConfig.ts), then mounts Magid.
@@ -20,7 +20,14 @@ export async function startApp(
     root.appendChild(message);
     return null;
   }
-  if (config.kind === 'config') return mount(root, { mode: 'app', ...config.options });
+  if (config.kind === 'config') {
+    // With a closed pool, a link may still pick one of its servers.
+    const linked = serverFromLink(pageHref);
+    const options = config.options;
+    const inPool = linked && options.serverFreedom === 'closed'
+      && options.servers?.some((server) => normalizeServer(server) === normalizeServer(linked));
+    return mount(root, { mode: 'app', ...options, ...(inPool ? { baseUrl: linked } : {}) });
+  }
   // A shared link may name the server (?magidServer=/magid), so whoever opens it needn't set it in the options.
   return mount(root, { mode: 'app', baseUrl: serverFromLink(pageHref) });
 }

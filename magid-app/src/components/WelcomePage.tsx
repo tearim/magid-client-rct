@@ -8,10 +8,15 @@ interface Props {
   connectFunction: () => void;
   optionsFunction: () => void;
   connectDisabled?: boolean;
-  /** Servers connected to before, newest first. */
+  /** Servers connected to before, newest first; with `serversFixed`, the client's own. */
   servers?: ServerEntry[];
-  /** Connects to a remembered server (its stories are listed in the server lobby). */
+  /** Connects to a listed server (its stories are listed in the server lobby). */
   connectTo?: (url: string) => void;
+  /**
+   * The client's servers are closed or bound (config.json): `servers` are the only ones, there is no address to set
+   * and no unknown server to warn about.
+   */
+  serversFixed?: boolean;
 }
 
 // "host:port" of an absolute address; a relative one (a proxy path such as /magid) as it is
@@ -23,7 +28,8 @@ function hostOf(url: string): string {
   }
 }
 
-export function WelcomePage({ connectFunction, optionsFunction, connectDisabled, servers = [], connectTo }: Props) {
+export function WelcomePage({ connectFunction, optionsFunction, connectDisabled, servers = [], connectTo,
+                              serversFixed = false }: Props) {
   const serverName        = useMagidStore((s) => s.serverName);
   const serverDescription = useMagidStore((s) => s.serverDescription);
   const serverIcon        = useMagidStore((s) => s.serverIcon);
@@ -44,22 +50,35 @@ export function WelcomePage({ connectFunction, optionsFunction, connectDisabled,
           <p className={styles.body}>{serverDescription}</p>
         )}
 
-        <p className={styles.body}>
-          Press <button
-            type="button"
-            className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral"
-            onClick={connectFunction}
-            disabled={connectDisabled}
-          >Connect</button> to connect to a Magid server.
-          Press <button
-            type="button"
-            className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral"
-            onClick={optionsFunction}
-          >Options</button> if you need to set the server address.
-        </p>
+        {serversFixed ? (
+          servers.length > 1 ? <p className={styles.body}>Choose a server to connect to.</p> : (
+            <p className={styles.body}>
+              Press <button
+                type="button"
+                className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral"
+                onClick={connectFunction}
+                disabled={connectDisabled}
+              >Connect</button> to begin.
+            </p>
+          )
+        ) : (
+          <p className={styles.body}>
+            Press <button
+              type="button"
+              className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral"
+              onClick={connectFunction}
+              disabled={connectDisabled}
+            >Connect</button> to connect to a Magid server.
+            Press <button
+              type="button"
+              className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral"
+              onClick={optionsFunction}
+            >Options</button> if you need to set the server address.
+          </p>
+        )}
 
-        {servers.length > 0 && connectTo && (
-          <ul className={styles.servers} aria-label="Servers you connected to before">
+        {servers.length > (serversFixed ? 1 : 0) && connectTo && (
+          <ul className={styles.servers} aria-label={serversFixed ? 'Servers' : 'Servers you connected to before'}>
             {servers.map(({ url, name }, i) => {
               const label = name ?? hostOf(url);
               return (
@@ -80,10 +99,12 @@ export function WelcomePage({ connectFunction, optionsFunction, connectDisabled,
           </ul>
         )}
 
-        <p className={`mg-card mg-msg mg-msg--warning ${styles.warning}`}>
-          <span className="mg-msg__icon" aria-hidden="true">⚠</span>
-          Be careful with unknown servers — they can contain malicious content.
-        </p>
+        {!serversFixed && (
+          <p className={`mg-card mg-msg mg-msg--warning ${styles.warning}`}>
+            <span className="mg-msg__icon" aria-hidden="true">⚠</span>
+            Be careful with unknown servers — they can contain malicious content.
+          </p>
+        )}
       </div>
     </div>
   );

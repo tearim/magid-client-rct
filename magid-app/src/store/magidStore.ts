@@ -4,7 +4,7 @@ import { MagidClient, type MagidClientState } from '@magiden/client-core';
 import { createStylesheetSync, type StylesheetTarget } from '../lib/cssUtils';
 import { CLIENT_TYPE } from '../api/magidClient';
 import type { ClientConfig } from '../config/clientConfig';
-import { DEFAULT_SERVER, type ResolvedMountOptions } from '../embed/options';
+import { DEFAULT_SERVER, serverAllowed, storyAllowed, type ResolvedMountOptions } from '../embed/options';
 import { createPrefs, createUrlHistory, PREF_KEYS, type Prefs, type UrlHistory } from '../prefs/prefHelper';
 
 // React adapter over @magiden/client-core's MagidClient: the protocol (session, scene/freshness recovery, config, detached
@@ -18,10 +18,12 @@ export interface Toast {
 }
 
 interface MagidActions {
-  setBaseUrl: (url: string) => void;
+  // Changes the server; a server the client's server freedom doesn't allow is refused (false), the server unchanged.
+  setBaseUrl: (url: string) => boolean;
   // A reply to the story (button, `update-symbol`, '' for the current menu); the core sends it as `cmd=story-reply`.
   sendCommand: (cmd: string) => Promise<void>;
-  // Arms a story (set-xml) in the current session; it shows with the next command. Needs a session.
+  // Arms a story (set-xml) in the current session; it shows with the next command. Needs a session. A story the
+  // client's story freedom doesn't allow is refused (false), and so is beginStory's.
   selectStory: (xmlPath: string) => Promise<boolean>;
   // Begins a story as the player chose it: opens a session if there is none, arms `xmlPath` (none: the story the server
   // started with) and shows it, leaving the server lobby. False when the story couldn't be armed.
@@ -74,7 +76,7 @@ export interface MagidInstance {
 export function createMagidInstance(options: ResolvedMountOptions, host: MagidHost): MagidInstance {
   const prefs = createPrefs(options.storagePrefix);
   const client = new MagidClient({
-    baseUrl: options.baseUrl ?? DEFAULT_SERVER,
+    baseUrl: options.baseUrl ?? options.servers[0] ?? DEFAULT_SERVER,
     clientType: CLIENT_TYPE,
     storage: { get: (key) => prefs.get(key) || null, set: (key, value) => prefs.set(key, value) },
     disabledCommands: options.clientConfig.showResetServerButton ? [] : ['reload-xml'],
@@ -89,10 +91,17 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
     toasts: [],
     lobby: false,
 
-    setBaseUrl: (url) => client.setBaseUrl(url),
+    // The client's freedoms (mount options: config.json) are enforced here, whatever a link, a saved setting or a
+    // control asks for; the screens only leave out what would be refused.
+    setBaseUrl: (url) => {
+      if (!serverAllowed(options, url)) return false;
+      client.setBaseUrl(url);
+      return true;
+    },
     sendCommand: (cmd) => client.send(cmd),
     // a story armed on a server is remembered with it (the server lobby lists the last ones played)
     selectStory: async (xmlPath) => {
+      if (!storyAllowed(options, xmlPath)) return false;
       const ok = await client.selectStory(xmlPath);
       if (ok) {
         const { baseUrl, xmlList } = client.getState();
@@ -102,6 +111,7 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
       return ok;
     },
     beginStory: async (xmlPath) => {
+      if (xmlPath && !storyAllowed(options, xmlPath)) return false;
       prefs.setBoolean(PREF_KEYS.SESSION_ENDED, false);
       if (!client.getState().sessionId) await client.send('');
       if (xmlPath) {

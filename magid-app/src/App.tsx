@@ -11,7 +11,7 @@ import {
 } from './store/magidStore';
 import { useImpliedClasses } from './hooks/useImpliedClasses';
 import { PREF_KEYS } from './prefs/prefHelper';
-import { DEFAULT_SERVER } from './embed/options';
+import { DEFAULT_SERVER, normalizeServer, serverAllowed, storyAllowed } from './embed/options';
 import styles from './App.module.css';
 
 export default function App() {
@@ -24,7 +24,8 @@ export default function App() {
   const urlHistory = useUrlHistory();
   const clientConfig = useClientConfig();
   const storeApi = useMagidStoreApi();
-  const { chrome, baseUrl: mountBaseUrl, story } = useMountOptions();
+  const mountOptions = useMountOptions();
+  const { chrome, baseUrl: mountBaseUrl, story, serverFreedom } = mountOptions;
 
   const debugAlwaysAllowConnectivity = prefs.getBoolean(PREF_KEYS.DEBUG_ALWAYS_ALLOW_CONNECTIVITY);
   const connectDisabled = !!connectivityBlockedError && !debugAlwaysAllowConnectivity;
@@ -64,16 +65,23 @@ export default function App() {
 
     // A server the app was mounted with (the page link's magidServer) wins over the saved one and is saved, so the
     // options show it and the next visit without the parameter keeps it.
+    // With closed servers, a saved server outside the pool gives way to the pool's first.
     if (mountBaseUrl) prefs.set(PREF_KEYS.SERVER_ADDRESS, mountBaseUrl);
     const savedUrl = prefs.get(PREF_KEYS.SERVER_ADDRESS, DEFAULT_SERVER);
-    setBaseUrl(savedUrl);
+    setBaseUrl(serverAllowed(mountOptions, savedUrl) ? savedUrl : mountOptions.servers[0]);
 
     async function startup() {
       // After End session the client opens no session by itself: the welcome page waits for Connect.
       if (prefs.getBoolean(PREF_KEYS.SESSION_ENDED)) return;
       const armXml    = prefs.getBoolean(PREF_KEYS.STARTUP_ARM_XML);
       const storyXml  = prefs.get(PREF_KEYS.STORY_XML);
-      if (armXml && storyXml) {
+      const arming    = armXml && !!storyXml && storyAllowed(mountOptions, storyXml);
+      // A client bound to its server, or with closed stories, opens a new session on the server lobby: the story
+      // the server starts with may not be one the player is offered. A stored session resumes where it was.
+      if ((serverFreedom === 'bound' || mountOptions.stories) && !arming && !storeApi.getState().sessionId) {
+        enterLobby();
+      }
+      if (arming) {
         await sendCommand('');
         if (!await selectStory(storyXml)) showMessage('Failed to load saved XML');
       }
@@ -113,8 +121,8 @@ export default function App() {
 
   // A remembered server (welcome page): connect to it.
   const handleConnectTo = (url: string) => {
+    if (!setBaseUrl(url)) return;
     prefs.set(PREF_KEYS.SERVER_ADDRESS, url);
-    setBaseUrl(url);
     connect();
   };
 
@@ -131,6 +139,15 @@ export default function App() {
 
   // Ending the session from the server lobby ends no story: to the player it is leaving the server.
   const endSessionLabel = lobbyShown ? 'Disconnect' : 'End session';
+
+  // The welcome page's servers: those connected to before; with closed or bound servers the client's own, each with
+  // the name its session announced, if it has been visited.
+  const welcomeServers = () => {
+    const visited = urlHistory.entries();
+    if (serverFreedom === 'open') return visited;
+    return mountOptions.servers.map((url) =>
+      visited.find((entry) => normalizeServer(entry.url) === url) ?? { url, stories: [] });
+  };
 
   const handleBaseUrlChange = (url: string) => {
     setBaseUrl(url);
@@ -266,7 +283,8 @@ export default function App() {
               : serverConnected
                 ? <ServerLobbyPage />
                 : <WelcomePage connectFunction={handleConnect} optionsFunction={() => handleOptions()} connectDisabled={connectDisabled}
-                               servers={urlHistory.entries()} connectTo={handleConnectTo} />}
+                               servers={welcomeServers()} serversFixed={serverFreedom !== 'open'}
+                               connectTo={handleConnectTo} />}
       </main>
 
       {showOptions && (

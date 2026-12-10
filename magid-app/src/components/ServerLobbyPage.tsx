@@ -1,4 +1,5 @@
-import { useMagidStore, useUrlHistory } from '../store/magidStore';
+import { useMagidStore, useMountOptions, useUrlHistory } from '../store/magidStore';
+import { storyAllowed } from '../embed/options';
 import { serverTints } from '../ui/serverTints';
 import styles from './ServerLobbyPage.module.css';
 import { MagidLogo } from './MagidLogo';
@@ -34,6 +35,9 @@ function StoryCard({ title, detail, onBegin, disabled }: StoryCardProps) {
  * The server lobby: who the server is, and the stories to begin there: the one the server starts with, the last five
  * played on it, then all it lists (the last two only where the player may choose a story). A new session waits here;
  * its first scene shows when the player begins the default story.
+ *
+ * With the client's stories closed (config.json, `client-stories`), it offers only those the server lists, and not
+ * the default story, which may be another; where the player may not choose, the default story is all there is.
  */
 export function ServerLobbyPage() {
   const baseUrl           = useMagidStore((s) => s.baseUrl);
@@ -46,12 +50,14 @@ export function ServerLobbyPage() {
   const canChoose         = useMagidStore((s) => s.can('set-xml') && s.mayUse('choose-story'));
   const beginStory        = useMagidStore((s) => s.beginStory);
   const urlHistory        = useUrlHistory();
+  const mountOptions      = useMountOptions();
+  const closedStories     = !!mountOptions.stories;
 
   const servers = urlHistory.entries();
   const here = servers.findIndex((server) => server.url === baseUrl);
   const tint = here >= 0 ? serverTints(servers.map((server) => server.url))[here] : undefined;
-  const played = here >= 0 ? servers[here].stories : [];
-  const stories = Array.isArray(xmlList) ? xmlList : [];
+  const played = (here >= 0 ? servers[here].stories : []).filter((story) => storyAllowed(mountOptions, story.path));
+  const stories = (Array.isArray(xmlList) ? xmlList : []).filter((story) => storyAllowed(mountOptions, story.path));
   const begin = (path?: string) => void beginStory(path);
 
   return (
@@ -69,12 +75,14 @@ export function ServerLobbyPage() {
         {serverDescription && <p className={styles.description}>{serverDescription}</p>}
       </div>
 
-      <section className={styles.section} aria-labelledby="mg-lobby-start">
-        <h2 id="mg-lobby-start" className={styles.sectionTitle}>Begin</h2>
-        <ul className={styles.stories}>
-          <StoryCard title="Default story" detail="the one the server starts with" onBegin={() => begin()} disabled={isLoading} />
-        </ul>
-      </section>
+      {!(closedStories && canChoose) && (
+        <section className={styles.section} aria-labelledby="mg-lobby-start">
+          <h2 id="mg-lobby-start" className={styles.sectionTitle}>Begin</h2>
+          <ul className={styles.stories}>
+            <StoryCard title="Default story" detail="the one the server starts with" onBegin={() => begin()} disabled={isLoading} />
+          </ul>
+        </section>
+      )}
 
       {canChoose && played.length > 0 && (
         <section className={styles.section} aria-labelledby="mg-lobby-played">
@@ -91,7 +99,7 @@ export function ServerLobbyPage() {
       {canChoose && (
         <section className={styles.section} aria-labelledby="mg-lobby-all">
           <h2 id="mg-lobby-all" className={styles.sectionTitle}>
-            All stories <span className={styles.storyCount}>{stories.length}</span>
+            {closedStories ? 'Stories' : 'All stories'} <span className={styles.storyCount}>{stories.length}</span>
           </h2>
           {stories.length > 0 ? (
             <ul className={styles.stories}>
@@ -101,7 +109,9 @@ export function ServerLobbyPage() {
               ))}
             </ul>
           ) : (
-            <p className={styles.noStories}>This server lists no stories.</p>
+            <p className={styles.noStories}>
+              {closedStories ? 'This server lists none of the stories offered here.' : 'This server lists no stories.'}
+            </p>
           )}
         </section>
       )}

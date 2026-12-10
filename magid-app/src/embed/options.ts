@@ -5,6 +5,9 @@ import { clientConfig, type ClientConfig } from '../config/clientConfig';
 // - 'embedded': Magid lives inside one element of someone else's page and stays inside it.
 export type MagidMode = 'app' | 'embedded';
 
+// The client's freedom over servers or over stories (config.json; Magid development-docs/PACKAGING-PLAN.md §3, §4).
+export type Freedom = 'open' | 'closed' | 'bound';
+
 export interface MagidMountOptions {
   mode?: MagidMode;
   // Server to talk to. Embedded: the operator's server (default http://localhost:8090). App: given (the page link's
@@ -25,6 +28,14 @@ export interface MagidMountOptions {
   fullscreen?: 'element' | 'off';
   // Overrides of the compiled-in operator config.
   clientConfig?: Partial<ClientConfig>;
+  // The servers the player may use (PACKAGING-PLAN §3). 'open' (default): any, set in the Options. 'closed': only
+  // those of `servers`, chosen on the welcome page. 'bound': only `baseUrl`, which must then be given.
+  serverFreedom?: Freedom;
+  // With serverFreedom 'closed': the pool, absolute addresses.
+  servers?: string[];
+  // A closed story freedom (§4): the only stories the player may begin, as the server's list-xmls names them.
+  // Undefined: every story the server offers. (A bound story is `story` with chrome 'story'.)
+  stories?: string[];
 }
 
 export interface ResolvedMountOptions {
@@ -36,6 +47,10 @@ export interface ResolvedMountOptions {
   storagePrefix: string;
   fullscreen: 'element' | 'off';
   clientConfig: ClientConfig;
+  serverFreedom: Freedom;
+  // The servers the player may use: the closed pool, or the bound server alone; empty when open.
+  servers: string[];
+  stories: string[] | undefined;
 }
 
 export const DEFAULT_SERVER = 'http://localhost:8090';
@@ -53,8 +68,39 @@ export function serverFromLink(href: string): string | undefined {
   }
 }
 
+// A server address as the client compares it: an absolute one as the URL parser writes it; no trailing slash.
+export function normalizeServer(url: string): string {
+  const trimmed = url.trim();
+  try {
+    return new URL(trimmed).toString().replace(/\/+$/, '');
+  } catch {
+    return trimmed.replace(/\/+$/, '');
+  }
+}
+
+// Whether the client's server freedom lets the player use `url`.
+export function serverAllowed(options: ResolvedMountOptions, url: string): boolean {
+  if (options.serverFreedom === 'open') return true;
+  const wanted = normalizeServer(url);
+  return options.servers.includes(wanted);
+}
+
+// Whether the client's story freedom lets the player begin `path` (a story id as list-xmls names it).
+export function storyAllowed(options: ResolvedMountOptions, path: string): boolean {
+  return !options.stories || options.stories.includes(path);
+}
+
 export function resolveMountOptions(options: MagidMountOptions = {}): ResolvedMountOptions {
   const app = (options.mode ?? 'embedded') === 'app';
+  const serverFreedom = options.serverFreedom ?? 'open';
+  if (serverFreedom === 'bound' && !options.baseUrl) {
+    throw new Error('serverFreedom "bound" needs baseUrl: the one server');
+  }
+  if (serverFreedom === 'closed' && !options.servers?.length) {
+    throw new Error('serverFreedom "closed" needs servers: the pool');
+  }
+  const servers = serverFreedom === 'bound' ? [normalizeServer(options.baseUrl!)]
+    : serverFreedom === 'closed' ? options.servers!.map(normalizeServer) : [];
   return {
     mode: app ? 'app' : 'embedded',
     baseUrl: options.baseUrl,
@@ -64,5 +110,8 @@ export function resolveMountOptions(options: MagidMountOptions = {}): ResolvedMo
     storagePrefix: options.storagePrefix ?? (app ? '' : 'magid.'),
     fullscreen: app ? 'element' : options.fullscreen ?? 'off',
     clientConfig: { ...clientConfig, ...options.clientConfig },
+    serverFreedom,
+    servers,
+    stories: options.stories,
   };
 }

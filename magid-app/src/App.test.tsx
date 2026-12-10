@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act } from 'react';
 import { mountMagid, type MagidHandle } from './embed/mountMagid';
 import { PREF_KEYS } from './prefs/prefHelper';
+import type { MagidMountOptions } from './embed/options';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -149,5 +150,97 @@ describe('the header’s buttons', () => {
     expect(element.textContent).toContain('You are at the inn.');  // precondition: the story is on screen
     expect(headerButton('Restart story')).toBeDefined();
     expect(headerButton('Refresh')).toBeDefined();
+  });
+});
+
+describe('the client’s freedoms (config.json)', () => {
+  let element: HTMLElement;
+  let handle: MagidHandle | undefined;
+  const OTHER = 'http://other.test';
+
+  const headerButton = (label: string) =>
+    Array.from(element.querySelectorAll('header button')).find((b) => b.textContent?.trim() === label) as
+      HTMLButtonElement | undefined;
+  const click = async (button: HTMLButtonElement | undefined) => {
+    await act(async () => { button!.click(); });
+    await settle();
+  };
+  const mountApp = async (options: MagidMountOptions) => {
+    await act(async () => { handle = mountMagid(element, { mode: 'app', ...options }); });
+    await settle();
+  };
+  const serversAsked = () =>
+    (fetch as unknown as { mock: { calls: [string][] } }).mock.calls.map(([url]) => new URL(url).origin);
+
+  beforeEach(() => {
+    localStorage.clear();
+    stories.list = [{ path: 'oasis/oasis.xml', name: 'Oasis' }, { path: 'hola/hola.xml', name: 'Hola' }];
+    element = document.createElement('section');
+    document.body.appendChild(element);
+  });
+
+  afterEach(() => {
+    act(() => handle?.unmount());
+    handle = undefined;
+    element.remove();
+    vi.unstubAllGlobals();
+  });
+
+  it('lists the closed pool on the welcome page, without an address to set or a warning', async () => {
+    localStorage.setItem(PREF_KEYS.SESSION_ENDED, 'true');
+    fakeServer();
+    await mountApp({ serverFreedom: 'closed', servers: [SERVER, OTHER] });
+
+    expect(element.querySelector('button[aria-label="Connect to stories.test"]')).not.toBeNull();
+    expect(element.querySelector('button[aria-label="Connect to other.test"]')).not.toBeNull();
+    expect(element.textContent).not.toContain('set the server address');
+    expect(element.textContent).not.toContain('unknown servers');
+  });
+
+  it('starts on the pool’s first server when the saved one is outside the pool', async () => {
+    localStorage.setItem(PREF_KEYS.SERVER_ADDRESS, 'http://elsewhere.test');
+    fakeServer();
+    await mountApp({ serverFreedom: 'closed', servers: [OTHER, SERVER] });
+
+    expect(serversAsked().length).toBeGreaterThan(0);  // precondition: the client connected at start
+    expect(new Set(serversAsked())).toEqual(new Set([OTHER]));
+  });
+
+  it('has no server address in the Options when the server is bound', async () => {
+    localStorage.setItem(PREF_KEYS.SESSION_ENDED, 'true');
+    fakeServer();
+    await mountApp({ serverFreedom: 'bound', baseUrl: SERVER });
+    await click(headerButton('Options'));
+
+    expect(element.querySelector('[role="dialog"]')).not.toBeNull();  // precondition: the Options are open
+    expect(element.textContent).not.toContain('Server address');
+  });
+
+  it('opens a new session on the server lobby when the server is bound', async () => {
+    fakeServer();
+    await mountApp({ serverFreedom: 'bound', baseUrl: SERVER });
+
+    expect(element.textContent).toContain('All stories');
+    expect(element.textContent).not.toContain('You are at the inn.');
+  });
+
+  it('offers only the closed stories in the server lobby, and not the default story', async () => {
+    fakeServer();
+    await mountApp({ baseUrl: SERVER, stories: ['oasis/oasis.xml'] });
+    await click(headerButton('Refresh list'));  // the fake server's session answer lists no stories
+
+    expect(element.querySelector('button[aria-label="Begin Oasis"]')).not.toBeNull();
+    expect(element.querySelector('button[aria-label="Begin Hola"]')).toBeNull();
+    expect(element.querySelector('button[aria-label="Begin Default story"]')).toBeNull();
+  });
+
+  it('lists only the closed stories in the Options', async () => {
+    fakeServer();
+    await mountApp({ baseUrl: SERVER, stories: ['oasis/oasis.xml'] });
+    await click(headerButton('Refresh list'));  // the fake server's session answer lists no stories
+    await click(headerButton('Options'));
+
+    const options = Array.from(element.querySelectorAll('#mg-xml option')).map((o) => o.textContent);
+    expect(options).toEqual(['— none —', 'Oasis']);
   });
 });

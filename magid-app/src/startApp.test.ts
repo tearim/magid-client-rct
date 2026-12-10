@@ -30,7 +30,8 @@ describe('startApp', () => {
     await startApp(root, 'https://stories.example/', answering(BOUND, { status: 200 }), mount);
 
     expect(mount).toHaveBeenCalledWith(root, {
-      mode: 'app', baseUrl: 'https://stories.example/magid', story: 'hola/hola.xml', chrome: 'story',
+      mode: 'app', serverFreedom: 'bound', baseUrl: 'https://stories.example/magid', story: 'hola/hola.xml',
+      chrome: 'story',
     });
   });
 
@@ -41,6 +42,30 @@ describe('startApp', () => {
       answering(BOUND, { status: 200 }), mount);
 
     expect(mount.mock.calls[0][1].baseUrl).toBe('https://stories.example/magid');
+  });
+
+  const CLOSED = JSON.stringify({
+    'client-servers-freedom': 'closed',
+    'client-servers': ['/magid', 'https://other.example/magid'],
+  });
+
+  it('lets a link pick a server of a closed pool', async () => {
+    const mount = fakeMount();
+
+    await startApp(document.createElement('div'), 'https://stories.example/?magidServer=https://other.example/magid/',
+      answering(CLOSED, { status: 200 }), mount);
+
+    expect(mount.mock.calls[0][1].baseUrl).toBe('https://other.example/magid');
+  });
+
+  it('ignores a link to a server outside a closed pool', async () => {
+    const mount = fakeMount();
+
+    await startApp(document.createElement('div'), 'https://stories.example/?magidServer=https://elsewhere.example',
+      answering(CLOSED, { status: 200 }), mount);
+
+    expect(mount.mock.calls[0][1].baseUrl).toBeUndefined();
+    expect(mount.mock.calls[0][1].servers).toEqual(['https://stories.example/magid', 'https://other.example/magid']);
   });
 
   it('without config.json mounts today\'s app, with the server the link names', async () => {

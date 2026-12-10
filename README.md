@@ -210,13 +210,24 @@ writes the file. Without it, the app is as before: the player chooses servers an
 
 - `client-servers-freedom` and `client-story-freedom`: `open` (the default), `closed` or `bound`. A bound story needs
   a bound server.
-- `client-server`: the one server, absolute or relative to the page (`/magid` behind a reverse proxy).
-- `client-story`: optional; without it the server's default story plays.
-- Bound server and story: only the story is shown, with no welcome page, lobby, header, End session or Options; a
-  link's `?magidServer=` can't send the client elsewhere.
-- Built so far: open/open and bound/bound. A configuration the client can't follow (another combination, a bound
-  server without an address, invalid JSON) shows an error instead of the app. An HTML page in place of the file (a
-  server's single-page fallback) counts as no file.
+- `client-server`: with bound servers, the one server, absolute or relative to the page (`/magid` behind a reverse
+  proxy). `client-servers`: with closed servers, the pool, a list of such addresses.
+- `client-story`: with a bound story, optional; without it the server's default story plays. `client-stories`: with
+  closed stories, the list of the stories the player may begin (ids as the server's story list names them).
+- **Servers.** Closed: the welcome page lists the pool and nothing else, the Options have no server address, and a
+  link's `?magidServer=` is followed only to a server of the pool. Bound: the same with one server, and a new session
+  opens on the server lobby.
+- **Stories.** Closed: the server lobby and the Options offer only the pool's stories that the server lists, and no
+  "Default story" (it may be another; where the server doesn't let the player choose, it is all there is); a new
+  session opens on the server lobby. Bound (on a bound server): only the story is shown, with no welcome page, lobby,
+  header, End session or Options.
+- The client enforces this in its store (`setBaseUrl`, `selectStory`, `beginStory` refuse what the freedoms don't
+  allow), whatever a link or a saved setting says; the screens leave out what would be refused. The server enforces
+  its own story freedom on its side.
+- A configuration the client can't follow (a bound story on a server that isn't bound, a missing or empty pool, a
+  bound server without an address, invalid JSON) shows an error instead of the app. An HTML page in place of the file
+  (a server's single-page fallback) counts as no file.
+- Not built yet: "Play again" at a story's end (it waits for the server to say a story has ended, PACKAGING-PLAN D17).
 
 ## Embedding Magid in a page
 

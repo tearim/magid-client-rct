@@ -3,7 +3,8 @@ import { PREF_KEYS } from '../prefs/prefHelper';
 import { useTheme } from '../ui/useTheme';
 import { useDialogFocus } from '../ui/useDialogFocus';
 import type { ThemePref } from '../ui/theme';
-import { useMagidStore, usePrefs, useUrlHistory } from '../store/magidStore';
+import { useMagidStore, useMountOptions, usePrefs, useUrlHistory } from '../store/magidStore';
+import { storyAllowed } from '../embed/options';
 
 const THEME_CHOICES: [ThemePref, string][] = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']];
 
@@ -27,13 +28,21 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
   const hasSession     = useMagidStore((s) => !!s.sessionId);
   const prefs          = usePrefs();
   const urlHistory     = useUrlHistory();
+  const mountOptions   = useMountOptions();
+  // With closed or bound servers (config.json) the client's servers are fixed: there is no address to set here. With
+  // closed stories, only the client's are listed.
+  const serversFixed   = mountOptions.serverFreedom !== 'open';
+  const offeredXmls    = (Array.isArray(xmlList) ? xmlList : []).filter((x) => storyAllowed(mountOptions, x.path));
 
   const [themePref, setThemePref] = useTheme();
   // focus inside, Tab trapped, Esc closes, focus back to the opener (magid-ui-kit.md §5.11)
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(dialogRef, onClose);
   const [serverAddr, setServerAddr]     = useState(() => prefs.get(PREF_KEYS.SERVER_ADDRESS, baseUrl));
-  const [selectedXml, setSelectedXml]  = useState(() => prefs.get(PREF_KEYS.STORY_XML));
+  const [selectedXml, setSelectedXml]  = useState(() => {
+    const saved = prefs.get(PREF_KEYS.STORY_XML);
+    return saved && storyAllowed(mountOptions, saved) ? saved : '';
+  });
   const [startupArm, setStartupArm]    = useState(() => prefs.getBoolean(PREF_KEYS.STARTUP_ARM_XML));
   const [ignoreTimelines, setIgnoreTimelines] = useState(() => prefs.getBoolean(PREF_KEYS.NARRATION_IGNORE_TIMELINES));
   const [ignoreTextTL, setIgnoreTextTL]       = useState(() => prefs.getBoolean(PREF_KEYS.NARRATION_IGNORE_TEXT_TL));
@@ -100,7 +109,7 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
   };
 
   const handleSave = () => {
-    prefs.set(PREF_KEYS.SERVER_ADDRESS, serverAddr);
+    if (!serversFixed) prefs.set(PREF_KEYS.SERVER_ADDRESS, serverAddr);
     prefs.set(PREF_KEYS.STORY_XML, selectedXml);
     prefs.setBoolean(PREF_KEYS.STARTUP_ARM_XML, startupArm);
     prefs.setBoolean(PREF_KEYS.NARRATION_IGNORE_TIMELINES, ignoreTimelines);
@@ -108,7 +117,7 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
     prefs.setBoolean(PREF_KEYS.VIEWPORT_IGNORE_MAXIMIZE, ignoreMaximize);
     prefs.setBoolean(PREF_KEYS.DEBUG_ALWAYS_ALLOW_CONNECTIVITY, debugAlwaysAllowConnectivity);
     prefs.setDouble(PREF_KEYS.MUSIC_VOLUME, volume);
-    onBaseUrlChange(serverAddr);
+    if (!serversFixed) onBaseUrlChange(serverAddr);
     onClose();
   };
 
@@ -117,7 +126,7 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
       <div ref={dialogRef} className="mg-modal" role="dialog" aria-modal="true" aria-labelledby="mg-opt-title">
         <h2 id="mg-opt-title" className="mg-modal__title">Options</h2>
 
-        <label className="mg-field">
+        {!serversFixed && <label className="mg-field">
           <span className="mg-field__label">Server address</span>
           <input
             ref={urlInputRef}
@@ -131,7 +140,7 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
           <datalist id="magid-url-history">
             {urlHistoryList.map((u) => <option key={u} value={u} />)}
           </datalist>
-        </label>
+        </label>}
 
         {/* the theme (magid-ui-kit.md §3.4): saved at once; Cancel doesn't revert it */}
         <fieldset className="mg-segmented" role="radiogroup" aria-label="Theme">
@@ -164,7 +173,7 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
             id="mg-xml" className="mg-select mg-ghost"
           >
             <option value="">— none —</option>
-            {(Array.isArray(xmlList) ? xmlList : []).map((x) => (
+            {offeredXmls.map((x) => (
               <option key={x.path} value={x.path}>
                 {x.name || x.path}
               </option>

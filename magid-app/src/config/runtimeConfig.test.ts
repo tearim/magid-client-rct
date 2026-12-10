@@ -14,6 +14,7 @@ describe('parseRuntimeConfig', () => {
     expect(parseRuntimeConfig(BOUND, PAGE)).toEqual({
       kind: 'config',
       options: {
+        serverFreedom: 'bound',
         baseUrl: 'https://stories.example/magid',
         story: 'versicherung-story/integria-versicherung.xml',
         chrome: 'story',
@@ -74,16 +75,71 @@ describe('parseRuntimeConfig', () => {
     expect(result.kind === 'error' && result.message).toContain('client-story-freedom: "locked"');
   });
 
-  it('answers a closed freedom as not built yet', () => {
-    const result = parseRuntimeConfig({ 'client-servers-freedom': 'closed' }, PAGE);
+  it('reads closed servers as their pool, each address resolved against the page', () => {
+    const result = parseRuntimeConfig({
+      'client-servers-freedom': 'closed',
+      'client-servers': ['/magid', ' https://other.example/magid/ '],
+    }, PAGE);
 
-    expect(result.kind === 'error' && result.message).toContain('not built yet');
+    expect(result).toEqual({
+      kind: 'config',
+      options: { serverFreedom: 'closed', servers: ['https://stories.example/magid', 'https://other.example/magid'] },
+    });
   });
 
-  it('answers a bound server with open stories as not built yet', () => {
+  it('refuses closed servers without a pool', () => {
+    const result = parseRuntimeConfig({ 'client-servers-freedom': 'closed' }, PAGE);
+
+    expect(result.kind === 'error' && result.message).toContain('client-servers must list');
+  });
+
+  it('refuses closed servers with an empty pool', () => {
+    const result = parseRuntimeConfig({ 'client-servers-freedom': 'closed', 'client-servers': [] }, PAGE);
+
+    expect(result.kind === 'error' && result.message).toContain('client-servers must list');
+  });
+
+  it('refuses a pool entry that is not an address', () => {
+    const result = parseRuntimeConfig({ 'client-servers-freedom': 'closed', 'client-servers': ['/magid', 42] }, PAGE);
+
+    expect(result.kind === 'error' && result.message).toContain('"42" is not one');
+  });
+
+  it('reads a bound server with open stories as a full client on that server', () => {
     const result = parseRuntimeConfig({ 'client-servers-freedom': 'bound', 'client-server': '/magid' }, PAGE);
 
-    expect(result.kind === 'error' && result.message).toContain('not built yet');
+    expect(result).toEqual({
+      kind: 'config',
+      options: { serverFreedom: 'bound', baseUrl: 'https://stories.example/magid' },
+    });
+  });
+
+  it('reads a bound server with closed stories', () => {
+    const result = parseRuntimeConfig({
+      'client-servers-freedom': 'bound',
+      'client-server': '/magid',
+      'client-story-freedom': 'closed',
+      'client-stories': ['oasis/oasis.xml', ' hola/hola.xml '],
+    }, PAGE);
+
+    expect(result).toEqual({
+      kind: 'config',
+      options: {
+        serverFreedom: 'bound', baseUrl: 'https://stories.example/magid', stories: ['oasis/oasis.xml', 'hola/hola.xml'],
+      },
+    });
+  });
+
+  it('reads open servers with closed stories', () => {
+    const result = parseRuntimeConfig({ 'client-story-freedom': 'closed', 'client-stories': ['oasis/oasis.xml'] }, PAGE);
+
+    expect(result).toEqual({ kind: 'config', options: { serverFreedom: 'open', stories: ['oasis/oasis.xml'] } });
+  });
+
+  it('refuses closed stories without a pool', () => {
+    const result = parseRuntimeConfig({ 'client-story-freedom': 'closed', 'client-stories': 'oasis/oasis.xml' }, PAGE);
+
+    expect(result.kind === 'error' && result.message).toContain('client-stories must list');
   });
 
   it('refuses a configuration that is not an object', () => {
