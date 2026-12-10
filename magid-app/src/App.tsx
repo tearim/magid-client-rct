@@ -47,13 +47,16 @@ export default function App() {
   useEffect(() => {
     if (chrome === 'story') {
       // The operator chose server and story (mount options); a stored session resumes where the player left off, and
-      // only a new session (none stored, or the stored one expired) loads the story.
+      // only a new session (none stored, or the stored one expired) loads the story. A server that doesn't let the
+      // player choose (a story-bound one) already started its one story: asking for it would only be refused.
       setBaseUrl(mountBaseUrl ?? DEFAULT_SERVER);
       const startStory = async () => {
         const storedSession = storeApi.getState().sessionId;
         await sendCommand('');
-        const newSession = !storedSession || storeApi.getState().sessionId !== storedSession;
-        if (story && newSession && await selectStory(story)) await sendCommand('');
+        const state = storeApi.getState();
+        const newSession = !storedSession || state.sessionId !== storedSession;
+        const mayChoose = state.can('set-xml') && state.mayUse('choose-story');
+        if (story && newSession && mayChoose && await selectStory(story)) await sendCommand('');
       };
       void startStory();
       return;

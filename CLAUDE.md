@@ -134,7 +134,8 @@ Every Magid is mounted with `mountMagid(element, options)` (`embed/mountMagid.ts
 `main.tsx` mounts the full app (`mode: 'app'`) on `#root`; a page that isn't Magid's own mounts an embedded one into
 any element (the embed build's entry is `embed/index.ts`; plan and decisions in `EMBEDDING-PLAN.md`). Embedded
 defaults: `chrome: 'story'` (no header/welcome/lobby/Options/Stats; server and story come from the options, a stored
-session resumes and only a new one loads `story`), `isolation: 'shadow'`, `storagePrefix: 'magid.'`,
+session resumes and only a new one loads `story`, where the server lets the player choose: a story-bound server
+already started its one), `isolation: 'shadow'`, `storagePrefix: 'magid.'`,
 `fullscreen: 'off'`. `mountMagid` builds the instance's `MagidHost`, the targets for everything page-level:
 - **App**: stylesheets as `<link>`s in `<head>`, keys on `window`, fullscreen and `-mg-window-*` on `<html>`, fades
   `fixed` over the window.

@@ -89,6 +89,15 @@ describe('mountMagid', () => {
     expect(commands()).toEqual(['']);
   });
 
+  it('plays the server’s own story when the server doesn’t let the player choose', async () => {
+    const urls = fakeServer({ 'access-level': 'anon', 'allowed-categories': ['start-session', 'play'] });
+    handle = await mount(element, { story: 'oasis/oasis.xml' });
+    const commands = urls.map((u) => new URL(u).searchParams.get('cmd'));
+
+    expect(commands).toEqual(['']);
+    expect(element.shadowRoot?.textContent).toContain('You are at the inn.');
+  });
+
   it('scopes to the element instead of a shadow root with isolation none', async () => {
     fakeServer();
     handle = await mount(element, { isolation: 'none' });
