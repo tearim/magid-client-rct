@@ -76,7 +76,10 @@ export function parseRuntimeConfig(raw: unknown, pageHref: string): RuntimeConfi
   if (!isFreedom(serversFreedom)) return { kind: 'error', message: serversFreedom };
   if (!isFreedom(storyFreedom)) return { kind: 'error', message: storyFreedom };
 
-  if (serversFreedom === 'open' && storyFreedom === 'open') return { kind: 'none' };
+  const chromeSetting = config['client-controls'];
+  const chromeStory = chromeSetting === 'story-only';
+
+  if (serversFreedom === 'open' && storyFreedom === 'open' && !chromeStory) return { kind: 'none' };
 
   if (storyFreedom === 'bound' && serversFreedom !== 'bound') {
     return { kind: 'error', message: 'client-story-freedom "bound" needs client-servers-freedom "bound": one story from one server' };
@@ -109,6 +112,8 @@ export function parseRuntimeConfig(raw: unknown, pageHref: string): RuntimeConfi
       return { kind: 'error', message: 'client-story must name a story (its id on the server), or be left out' };
     }
     options.story = typeof story === 'string' ? story.trim() : undefined;
+    options.chrome = 'story';
+  } else if (chromeStory) {
     options.chrome = 'story';
   } else if (storyFreedom === 'closed') {
     const stories = names(config, 'client-stories', 'the stories of client-story-freedom "closed"');

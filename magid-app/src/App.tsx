@@ -71,14 +71,14 @@ export default function App() {
     setBaseUrl(serverAllowed(mountOptions, savedUrl) ? savedUrl : mountOptions.servers[0]);
 
     async function startup() {
+      // A bound server always auto-connects; it has no welcome page to wait at.
       // After End session the client opens no session by itself: the welcome page waits for Connect.
-      if (prefs.getBoolean(PREF_KEYS.SESSION_ENDED)) return;
+      if (prefs.getBoolean(PREF_KEYS.SESSION_ENDED) && serverFreedom !== 'bound') return;
       const armXml    = prefs.getBoolean(PREF_KEYS.STARTUP_ARM_XML);
       const storyXml  = prefs.get(PREF_KEYS.STORY_XML);
       const arming    = armXml && !!storyXml && storyAllowed(mountOptions, storyXml);
-      // A client bound to its server, or with closed stories, opens a new session on the server lobby: the story
-      // the server starts with may not be one the player is offered. A stored session resumes where it was.
-      if ((serverFreedom === 'bound' || mountOptions.stories) && !arming && !storeApi.getState().sessionId) {
+      // With closed stories and no saved story to arm, open the server lobby so the player picks one.
+      if (mountOptions.stories && !arming && !storeApi.getState().sessionId) {
         enterLobby();
       }
       if (arming) {
@@ -235,7 +235,7 @@ export default function App() {
               Refresh list
             </button>
           )}
-          {sessionId && (
+          {sessionId && serverFreedom !== 'bound' && (
             confirmEndSession ? (
               <span className={styles.endSessionConfirm}>
                 {endSessionLabel}?
