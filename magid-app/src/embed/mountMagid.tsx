@@ -14,6 +14,9 @@ export interface MagidHandle {
 // The shadow root's own rules: the page's inherited styles (font, colour, …) stop at the border.
 const HOST_CSS = ':host { all: initial; display: block; position: relative; }';
 
+// The UI kit's phone breakpoint (magid-ui-kit.md §7.2), in px.
+const PHONE_MAX_WIDTH = 600;
+
 let mountCount = 0;
 
 // Mounts a Magid instance into `element`. The full app (main.tsx) uses mode 'app' on #root; anything else embeds Magid
@@ -36,6 +39,7 @@ export function mountMagid(element: HTMLElement, options: MagidMountOptions = {}
       fullscreenTarget: document.documentElement,
       setWindowSize: (width, height) => sizeElement(document.documentElement, width, height),
       overlayTarget: null,
+      isPhone: () => window.innerWidth < PHONE_MAX_WIDTH,
       stylesheets: { container: document.head, scope: null },
     };
   } else {
@@ -67,6 +71,7 @@ export function mountMagid(element: HTMLElement, options: MagidMountOptions = {}
       fullscreenTarget: resolved.fullscreen === 'element' ? element : null,
       setWindowSize: (width, height) => sizeElement(root, width, height),
       overlayTarget: root,
+      isPhone: () => element.clientWidth > 0 && element.clientWidth < PHONE_MAX_WIDTH,
       stylesheets: { container, scope },
     };
   }

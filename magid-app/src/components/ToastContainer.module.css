@@ -35,6 +35,11 @@
   animation: toastOut 0.4s ease-in forwards;
 }
 
+.showMenu {
+  display: flex;
+  margin-top: var(--mg-space-2);
+}
+
 .toastActions {
   position: absolute;
   right: 0.4rem;

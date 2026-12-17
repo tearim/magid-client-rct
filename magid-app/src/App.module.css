@@ -64,6 +64,11 @@
   font-size: var(--mg-fs-sm);
 }
 
+/* Reading mode: the corner under the floating menu toggle stays free at the story's start (magid-ui-kit.md §13.3). */
+.mainReading {
+  padding-top: calc(60px + env(safe-area-inset-top));
+}
+
 .main {
   flex: 1;
   display: flex;

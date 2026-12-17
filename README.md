@@ -23,7 +23,9 @@ A major design overhaul, bugfixes and new features (on `@magiden/client-core` 0.
   story on screen; on the server lobby Refresh list (loads the server's stories again) and Disconnect (End session
   under the name it has there); on the welcome page Connect.
 - **An ended session stays ended:** after End session the client connects again only when you ask it to.
-- **Shared links** may name the server: `?magidServer=/magid` (or an absolute URL); see "Run in development".
+- **Shared links** may name the server, a story to begin at once, the menus and the theme; see "Sharing a story".
+- **Reading mode:** the header collapses to one button over the story (`M`, or the toggle at its right edge); phones
+  start that way. `O` opens the Options; a checkbox there switches the shortcuts off.
 - **Fixes:** server errors show the server's own message instead of "Cannot synchronize"; readable Server Stats
   for limits the server withholds; dialogs keep keyboard focus; tests run from any spelling of the Windows drive.
 
@@ -180,9 +182,25 @@ npm run dev
 
 Default local URL: `http://localhost:5173`
 
-The dev server proxies `/magid` to a Magid server on `http://localhost:8090`. A link may name the server, so whoever
-opens it needn't set it in Options: `http://localhost:5173/?magidServer=/magid` (relative to the page, e.g. through a
-tunnel) or `?magidServer=https://stories.example.org`. The server so named replaces the saved one.
+The dev server proxies `/magid` to a Magid server on `http://localhost:8090`; a link can name it (`?server=/magid`),
+e.g. through a tunnel.
+
+### Sharing a story: the link
+
+```
+https://host/?server=/magid&story=aliasworld/alias-world.xml&menus=none&theme=dark
+```
+
+| Parameter | Values | |
+|---|---|---|
+| `server` | an address, absolute or relative to the page | the server; it replaces the saved one. `magidServer`, its earlier name, works too |
+| `story` | a story's id, as the server lists it | begins at once, without the lobby. A session that already plays it goes on; reloading the page never begins it again |
+| `menus` | `none`, `minimize`, `full`, `always` | the story alone; the header collapsed to its toggle; shown; shown without a toggle. Without it, as the player left it |
+| `theme` | `light`, `dark`, `default` (the system's) | for this visit; the player's saved theme stays |
+
+A link only asks. `config.json` (below) comes first: a bound server ignores `server`, a closed pool takes only its own,
+and the same goes for stories; `story-only` controls ignore `menus`. Then the server: a story it doesn't list, or a
+choice it doesn't allow, gets a notice, and the player is where they would be without the link.
 
 ## Build for production
 
@@ -211,16 +229,19 @@ writes the file. Without it, the app is as before: the player chooses servers an
 - `client-servers-freedom` and `client-story-freedom`: `open` (the default), `closed` or `bound`. A bound story needs
   a bound server.
 - `client-server`: with bound servers, the one server, absolute or relative to the page (`/magid` behind a reverse
-  proxy). `client-servers`: with closed servers, the pool, a list of such addresses.
+  proxy); with open servers, the one to start on while the player has none saved. `client-servers`: with closed servers, the pool, a list of such addresses.
 - `client-story`: with a bound story, optional; without it the server's default story plays. `client-stories`: with
   closed stories, the list of the stories the player may begin (ids as the server's story list names them).
+- `client-controls`: `full` (the default) or `story-only`: the story without header, lobby or Options, whatever the
+  freedoms. With closed stories it begins the first of them.
 - **Servers.** Closed: the welcome page lists the pool and nothing else, the Options have no server address, and a
-  link's `?magidServer=` is followed only to a server of the pool. Bound: the same with one server, and a new session
-  opens on the server lobby.
+  link's `?server=` is followed only to a server of the pool. Bound: the same with one server, and the client connects
+  by itself and offers no Disconnect.
 - **Stories.** Closed: the server lobby and the Options offer only the pool's stories that the server lists, and no
-  "Default story" (it may be another; where the server doesn't let the player choose, it is all there is); a new
-  session opens on the server lobby. Bound (on a bound server): only the story is shown, with no welcome page, lobby,
+  "Default story" (it may be another; where the server doesn't let the player choose, it is all there is). Bound (on a bound server): only the story is shown, with no welcome page, lobby,
   header, End session or Options.
+- **A new session** opens on the server lobby where the server lets the player choose a story, and goes straight into the
+  story where it doesn't.
 - The client enforces this in its store (`setBaseUrl`, `selectStory`, `beginStory` refuse what the freedoms don't
   allow), whatever a link or a saved setting says; the screens leave out what would be refused. The server enforces
   its own story freedom on its side.

@@ -143,6 +143,7 @@ describe('mountMagid', () => {
   });
 
   it('shows the reset button when the server announces no categories (an older server)', async () => {
+    localStorage.setItem(STORAGE_KEYS.SESSION_ID, 'sess-1');  // a story is being played
     fakeServer();
     handle = await mount(element, { mode: 'app' });
 

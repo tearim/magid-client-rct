@@ -1,23 +1,27 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { MagidRoot } from './components/MagidRoot';
 import { sceneKey } from './lib/sceneKey';
 import { WelcomePage } from './components/WelcomePage';
 import { ServerLobbyPage } from './components/ServerLobbyPage';
 import { OptionsModal } from './components/OptionsModal';
 import { ServerStatsDashboard } from './components/ServerStatsDashboard';
+import { MenuHint, MenuToggle } from './components/MenuToggle';
 import { ToastContainer } from './components/ToastContainer';
 import {
-  useClientConfig, useMagidStore, useMagidStoreApi, useMountOptions, usePrefs, useUrlHistory,
+  useClientConfig, useMagidHost, useMagidStore, useMagidStoreApi, useMountOptions, usePrefs, useUrlHistory,
 } from './store/magidStore';
 import { useImpliedClasses } from './hooks/useImpliedClasses';
-import { PREF_KEYS } from './prefs/prefHelper';
+import { useShortcuts } from './hooks/useShortcuts';
+import { PREF_KEYS, shortcutsEnabled } from './prefs/prefHelper';
 import { DEFAULT_SERVER, normalizeServer, serverAllowed, storyAllowed } from './embed/options';
 import styles from './App.module.css';
 
 export default function App() {
-  const { elements, isLoading, baseUrl, setBaseUrl, sendCommand, selectStory, resetStory, can, mayUse, connected,
+  const { elements, isLoading, baseUrl, setBaseUrl, sendCommand, beginStory, resetStory, can, mayUse, connected,
           menuClass, sessionId, endSession, serverConnected, connectivityBlockedError, serverName, lobby,
-          enterLobby, refreshXmlList } = useMagidStore();
+          opening, connect: openSession, beginLinkedStory, beginOperatorStory, refreshXmlList, menu, setMenu,
+          addProblem } = useMagidStore();
 
   const impliedMenuClass = useImpliedClasses(menuClass);
   const prefs = usePrefs();
@@ -25,7 +29,9 @@ export default function App() {
   const clientConfig = useClientConfig();
   const storeApi = useMagidStoreApi();
   const mountOptions = useMountOptions();
-  const { chrome, baseUrl: mountBaseUrl, story, serverFreedom } = mountOptions;
+  const { chrome, baseUrl: mountBaseUrl, story, serverFreedom, defaultServer, linkStory, reloaded } = mountOptions;
+  const host = useMagidHost();
+  const reading = chrome === 'full' && menu === 'reading';
 
   const debugAlwaysAllowConnectivity = prefs.getBoolean(PREF_KEYS.DEBUG_ALWAYS_ALLOW_CONNECTIVITY);
   const connectDisabled = !!connectivityBlockedError && !debugAlwaysAllowConnectivity;
@@ -46,57 +52,58 @@ export default function App() {
 
   // Startup sequence
   useEffect(() => {
+    // On a reload the link's story isn't begun again: the session, or its end, stays as the player left it.
+    const stored = storeApi.getState().sessionId;
+    const linked = reloaded && (stored || prefs.getBoolean(PREF_KEYS.SESSION_ENDED)) ? undefined : linkStory;
+
     if (chrome === 'story') {
-      // The operator chose server and story (mount options); a stored session resumes where the player left off, and
-      // only a new session (none stored, or the stored one expired) loads the story. A server that doesn't let the
-      // player choose (a story-bound one) already started its one story: asking for it would only be refused.
-      setBaseUrl(mountBaseUrl ?? DEFAULT_SERVER);
-      const startStory = async () => {
-        const storedSession = storeApi.getState().sessionId;
-        await sendCommand('');
-        const state = storeApi.getState();
-        const newSession = !storedSession || state.sessionId !== storedSession;
-        const mayChoose = state.can('set-xml') && state.mayUse('choose-story');
-        if (story && newSession && mayChoose && await selectStory(story)) await sendCommand('');
-      };
-      void startStory();
+      // The operator (or the link) chose server and story; a stored session resumes where the player left off, and
+      // only a new session loads the story: with closed stories and none named, the first of them.
+      const savedServer = mountOptions.mode === 'app' ? prefs.get(PREF_KEYS.SERVER_ADDRESS) : '';
+      setBaseUrl(mountBaseUrl ?? mountOptions.servers[0] ?? defaultServer ?? (savedServer || DEFAULT_SERVER));
+      void (async () => {
+        if (linked && await beginLinkedStory(linked)) return;
+        await beginOperatorStory(story ?? mountOptions.stories?.[0]);
+      })();
       return;
     }
 
-    // A server the app was mounted with (the page link's magidServer) wins over the saved one and is saved, so the
-    // options show it and the next visit without the parameter keeps it.
+    // A server the app was mounted with (the page link's) wins over the saved one and is saved, so the options show it
+    // and the next visit without the parameter keeps it.
     // With closed servers, a saved server outside the pool gives way to the pool's first.
     if (mountBaseUrl) prefs.set(PREF_KEYS.SERVER_ADDRESS, mountBaseUrl);
-    const savedUrl = prefs.get(PREF_KEYS.SERVER_ADDRESS, DEFAULT_SERVER);
+    const savedUrl = prefs.get(PREF_KEYS.SERVER_ADDRESS, defaultServer ?? DEFAULT_SERVER);
     setBaseUrl(serverAllowed(mountOptions, savedUrl) ? savedUrl : mountOptions.servers[0]);
 
     async function startup() {
+      if (linked) {
+        await beginLinkedStory(linked);
+        return;
+      }
       // A bound server always auto-connects; it has no welcome page to wait at.
       // After End session the client opens no session by itself: the welcome page waits for Connect.
       if (prefs.getBoolean(PREF_KEYS.SESSION_ENDED) && serverFreedom !== 'bound') return;
-      const armXml    = prefs.getBoolean(PREF_KEYS.STARTUP_ARM_XML);
-      const storyXml  = prefs.get(PREF_KEYS.STORY_XML);
-      const arming    = armXml && !!storyXml && storyAllowed(mountOptions, storyXml);
-      // With closed stories and no saved story to arm, open the server lobby so the player picks one.
-      if (mountOptions.stories && !arming && !storeApi.getState().sessionId) {
-        enterLobby();
+      const storyXml = prefs.get(PREF_KEYS.STORY_XML);
+      if (prefs.getBoolean(PREF_KEYS.STARTUP_ARM_XML) && storyXml && storyAllowed(mountOptions, storyXml)) {
+        if (stored) await sendCommand('');  // the stored session may be gone; this replaces it
+        if (await beginStory(storyXml)) return;
+        addProblem('Failed to load saved XML');
       }
-      if (arming) {
-        await sendCommand('');
-        if (!await selectStory(storyXml)) showMessage('Failed to load saved XML');
-      }
-
-      void sendCommand('');
+      await openSession();
     }
 
     void startup();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Show server errors in the status bar, each as it arrives
+  // Show server errors in the status bar, each as it arrives; where no status bar is on screen, as a notice.
   useEffect(() => storeApi.subscribe((state, previous) => {
-    if (state.error && state.error !== previous.error) showMessage(state.error);
-  }), [storeApi, showMessage]);
+    if (!state.error || state.error === previous.error) return;
+    showMessage(state.error);
+    if (chrome === 'story' ? state.elements.length > 0 : state.menu === 'reading') {
+      state.addProblem(state.connected ? state.error : `Connection lost: ${state.error}`);
+    }
+  }), [storeApi, showMessage, chrome]);
 
   // Save the URL to history the first time a session is established, with the server's name once it is known.
   useEffect(() => {
@@ -106,12 +113,10 @@ export default function App() {
     if (sessionId && serverName) urlHistory.setName(baseUrl, serverName);
   }, [sessionId, serverName]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Connect: without a session, a new one opens on the server lobby, where the player picks the story (the server's
-  // first scene waits behind it); with one, the current scene is fetched again.
+  // Connect: opens a session (the store's connect); with one, the current scene is fetched again.
   const connect = () => {
     prefs.setBoolean(PREF_KEYS.SESSION_ENDED, false);
-    if (!storeApi.getState().sessionId) enterLobby();
-    void sendCommand('');
+    void openSession();
   };
 
   const handleConnect = () => {
@@ -134,8 +139,8 @@ export default function App() {
   // What the header offers follows the screen. Restart story and Refresh act on the story on screen; on the server
   // lobby there is none (▶ Begin starts one), and Connect has nothing left to do there either. A scene being fetched
   // counts as on screen, so the buttons don't blink between scenes.
-  const lobbyShown = serverConnected && (lobby || (elements.length === 0 && !isLoading));
-  const storyShown = !lobby && (elements.length > 0 || (isLoading && !!sessionId));
+  const lobbyShown = serverConnected && !opening && (lobby || (elements.length === 0 && !isLoading));
+  const storyShown = !lobby && (elements.length > 0 || ((isLoading || opening) && !!sessionId));
 
   // Ending the session from the server lobby ends no story: to the player it is leaving the server.
   const endSessionLabel = lobbyShown ? 'Disconnect' : 'End session';
@@ -162,6 +167,34 @@ export default function App() {
     setShowOptions(true);
   };
 
+  // The menu (magid-ui-kit.md §13). The toggle moves between the header and the story's corner; when the focus was in
+  // the part that goes, it stays with the toggle.
+  const actionsId = useId();
+  const headerRef = useRef<HTMLElement>(null);
+  const [toggleTakesFocus, setToggleTakesFocus] = useState(false);
+  const [menuOpened, setMenuOpened] = useState(false);
+  const changeMenu = (next: typeof menu) => {
+    if (next === menu) return;
+    const focused = (host.root.getRootNode() as Document | ShadowRoot).activeElement;
+    setToggleTakesFocus(!!focused && (!!headerRef.current?.contains(focused) || focused.matches('.mg-menu-toggle')));
+    setMenuOpened(next === 'expanded');
+    setMenu(next);
+  };
+  const menuFixed = mountOptions.menus === 'always';
+  const menuChanges = !menuFixed && chrome === 'full';
+  useShortcuts({
+    toggleMenu: menuChanges ? () => changeMenu(reading ? 'expanded' : 'reading') : undefined,
+    collapseMenu: menuChanges ? () => changeMenu('reading') : undefined,
+    openOptions: chrome === 'full' ? () => handleOptions() : undefined,
+    dialogOpen: showOptions || showStats,
+  });
+  const shortcuts = shortcutsEnabled(prefs);
+  const status = connectivityBlockedError ? 'error' : connected ? 'online' : 'offline';
+  const toggle = !menuFixed && (
+    <MenuToggle key={menu} expanded={!reading} status={status} controls={actionsId} takeFocus={toggleTakesFocus}
+                shortcuts={shortcuts} onToggle={() => changeMenu(reading ? 'expanded' : 'reading')} />
+  );
+
   if (chrome === 'story') {
     return (
       <div className={styles.shell}>
@@ -182,19 +215,20 @@ export default function App() {
 
   return (
     <div className={styles.shell}>
-      <header className="mg-header mg-chrome">
+      <header ref={headerRef} className="mg-header mg-chrome" data-menu={reading ? 'reading' : 'expanded'}
+              data-opened={menuOpened || undefined}>
+        <div className="mg-header__group" id={actionsId}>
         <button
           className="mg-btn mg-ghost mg-btn--neutral"
           onClick={() => handleOptions()}
           aria-haspopup="dialog"
+          aria-keyshortcuts={shortcuts ? 'O Alt+O' : undefined}
+          title={shortcuts ? 'Options (O)' : undefined}
         >
-          <svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+          <svg className="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M2 4h6M11 4h3M2 12h3M8 12h6"/><circle cx="9.5" cy="4" r="1.5"/><circle cx="6.5" cy="12" r="1.5"/></svg>
           Options
         </button>
 
-        <span className="mg-status mg-header__status" data-state={connected ? 'online' : 'offline'} role="status">
-          {connected ? 'Online' : 'Offline'}
-        </span>
         {statusMsg && <span className={styles.statusMsg}>{statusMsg}</span>}
         {isLoading && <span className={styles.spinner} aria-label="Loading" />}
 
@@ -265,7 +299,14 @@ export default function App() {
             )
           )}
         </div>
+        </div>
+        <span className="mg-status mg-header__status" data-state={status} role="status">
+          {status === 'error' ? 'Error' : connected ? 'Online' : 'Offline'}
+        </span>
+        {!reading && toggle}
       </header>
+      {/* beside the shell, not in it: the container of the kit's container queries may hold fixed elements back */}
+      {reading && toggle && createPortal(<>{toggle}<MenuHint /></>, host.root)}
 
       {connectivityBlockedError && !debugAlwaysAllowConnectivity && (
         <div className={styles.blockedBanner} role="alert">
@@ -273,8 +314,8 @@ export default function App() {
         </div>
       )}
 
-      <main className={[styles.main, !lobby && impliedMenuClass].filter(Boolean).join(' ')}>
-        {lobby && serverConnected
+      <main className={[styles.main, reading && styles.mainReading, !lobby && impliedMenuClass].filter(Boolean).join(' ')}>
+        {opening ? null : lobby && serverConnected
           ? <ServerLobbyPage />
           : elements.length > 0
             ? <MagidRoot key={sceneKey(elements)} elements={elements} busy={isLoading} />

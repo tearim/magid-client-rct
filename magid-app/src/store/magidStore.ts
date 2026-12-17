@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
-import { MagidClient, type MagidClientState } from '@magiden/client-core';
+import { MagidClient, STORAGE_KEYS, type MagidClientState } from '@magiden/client-core';
 import { createStylesheetSync, type StylesheetTarget } from '../lib/cssUtils';
 import { CLIENT_TYPE } from '../api/magidClient';
 import type { ClientConfig } from '../config/clientConfig';
@@ -15,7 +15,11 @@ import { createPrefs, createUrlHistory, PREF_KEYS, type Prefs, type UrlHistory }
 export interface Toast {
   id: string;
   message: string;
+  // Something went wrong (the session, the connection, the server). In reading mode it offers the menu.
+  problem?: boolean;
 }
+
+export type MenuState = 'expanded' | 'reading';
 
 interface MagidActions {
   // Changes the server; a server the client's server freedom doesn't allow is refused (false), the server unchanged.
@@ -28,6 +32,14 @@ interface MagidActions {
   // Begins a story as the player chose it: opens a session if there is none, arms `xmlPath` (none: the story the server
   // started with) and shows it, leaving the server lobby. False when the story couldn't be armed.
   beginStory: (xmlPath?: string) => Promise<boolean>;
+  // Connects: a new session opens on the server lobby where the server lets the player choose a story, and otherwise
+  // goes straight into the server's story; a stored session goes on where it was.
+  connect: () => Promise<void>;
+  // Starts the story the page's link names, without the lobby; a stored session that plays it goes on. False when the
+  // client's freedom or the server doesn't allow it: the player is told, and the session is there.
+  beginLinkedStory: (xmlPath: string) => Promise<boolean>;
+  // The story-only startup: a new session starts `xmlPath` (none: the server's story), a stored one goes on.
+  beginOperatorStory: (xmlPath?: string) => Promise<void>;
   // Holds a new session's first scene back and shows the server lobby instead, until a story is begun.
   enterLobby: () => void;
   resetStory: () => Promise<boolean>;
@@ -39,6 +51,10 @@ interface MagidActions {
   // it; everything until it has (client-core 0.9.2, mayUse). A control needs can(command) and mayUse(its category).
   mayUse: (category: string) => boolean;
   addToast: (message: string) => void;
+  // A toast for something that went wrong; the same message isn't shown twice at a time.
+  addProblem: (message: string) => void;
+  // Shows or collapses the header, and remembers it.
+  setMenu: (menu: MenuState) => void;
   dismissToast: (id: string) => void;
 }
 
@@ -46,6 +62,9 @@ export type MagidState = MagidClientState & {
   toasts: Toast[];
   // The server lobby is shown (a story is to be chosen); the session's scene, if any, waits behind it.
   lobby: boolean;
+  // A session or a story is being opened: no screen is shown yet, so none flashes by on the way to it.
+  opening: boolean;
+  menu: MenuState;
 } & MagidActions;
 
 // Where an instance's page-level effects go. The full app aims them at the page; an embedded instance at its element.
@@ -60,6 +79,8 @@ export interface MagidHost {
   setWindowSize: (width: number | undefined, height: number | undefined) => void;
   // Fades render into this element (embedded); null: fixed over the window.
   overlayTarget: HTMLElement | null;
+  // Whether Magid has a phone's width: the header starts collapsed there.
+  isPhone: () => boolean;
   stylesheets: StylesheetTarget;
 }
 
@@ -70,6 +91,8 @@ export interface MagidInstance {
   urlHistory: UrlHistory;
   options: ResolvedMountOptions;
   host: MagidHost;
+  // The narrations being typed out now: Esc skips them before it does anything else.
+  typingTexts: Set<object>;
   dispose(): void;
 }
 
@@ -86,10 +109,39 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
 
   const urlHistory = createUrlHistory(prefs);
 
-  const store = createStore<MagidState>((set) => ({
+  // The session the page came back to, if any: another id is a new session.
+  const storedSession = client.getState().sessionId;
+
+  let openings = 0;
+  const opening = async <T>(task: () => Promise<T>): Promise<T> => {
+    openings++;
+    store.setState({ opening: true });
+    try {
+      return await task();
+    } finally {
+      if (--openings === 0) store.setState({ opening: false });
+    }
+  };
+  const mayChooseStory = () => client.can('set-xml') && client.mayUse('choose-story');
+  // A session's first answer may hold no scene: the first reply to the story ('') fetches it.
+  const showScene = async () => {
+    const { sessionId, elements, error, connectivityBlockedError } = client.getState();
+    if (sessionId && elements.length === 0 && !error && !connectivityBlockedError) await client.send('');
+  };
+
+  const initialMenu = (): MenuState => {
+    if (options.menus) return options.menus === 'minimize' ? 'reading' : 'expanded';
+    const saved = prefs.get(PREF_KEYS.MENU);
+    if (saved === 'expanded' || saved === 'reading') return saved;
+    return host.isPhone() ? 'reading' : 'expanded';
+  };
+
+  const store: StoreApi<MagidState> = createStore<MagidState>((set) => ({
     ...client.getState(),
     toasts: [],
     lobby: false,
+    opening: false,
+    menu: initialMenu(),
 
     // The client's freedoms (mount options: config.json) are enforced here, whatever a link, a saved setting or a
     // control asks for; the screens only leave out what would be refused.
@@ -110,7 +162,7 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
       }
       return ok;
     },
-    beginStory: async (xmlPath) => {
+    beginStory: (xmlPath) => opening(async () => {
       if (xmlPath && !storyAllowed(options, xmlPath)) return false;
       prefs.setBoolean(PREF_KEYS.SESSION_ENDED, false);
       if (!client.getState().sessionId) await client.send('');
@@ -118,10 +170,69 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
         if (!await store.getState().selectStory(xmlPath)) return false;
         prefs.set(PREF_KEYS.STORY_XML, xmlPath);
         await client.send('');
+      } else {
+        await showScene();
       }
       set({ lobby: false });
       return true;
+    }),
+    connect: () => {
+      const open = async () => {
+        const isNew = !client.getState().sessionId;
+        if (isNew) set({ lobby: true });  // before the answer, which may hold the scene
+        await client.send('');
+        if (!client.getState().sessionId) {
+          set({ lobby: false });
+        } else if (!mayChooseStory()) {
+          await showScene();
+          set({ lobby: false });
+        }
+      };
+      // with a scene on screen (Refresh) it stays there until the answer replaces it
+      return client.getState().elements.length > 0 ? open() : opening(open);
     },
+    beginLinkedStory: (xmlPath) => opening(async () => {
+      // the story last chosen in the session, as the core keeps it to load it again in a lost session's place
+      if (storedSession && prefs.get(STORAGE_KEYS.STORY_PATH) === xmlPath) {
+        await store.getState().connect();
+        return true;
+      }
+      prefs.setBoolean(PREF_KEYS.SESSION_ENDED, false);
+      await client.send('');
+      if (!client.getState().sessionId) return false;
+
+      const isNew = client.getState().sessionId !== storedSession;
+      const refuse = () => store.getState().addProblem('The story this link opens is not offered here.');
+      if (client.getState().xmlList.length === 0) await client.refreshXmlList();
+      const { xmlList } = client.getState();
+      const listed = xmlList.some((x) => x.path === xmlPath);
+      if (!mayChooseStory()) {
+        // a story-bound server plays its one story, which may be the link's
+        const itsOnlyStory = listed && xmlList.length === 1;
+        if (!itsOnlyStory) refuse();
+        await showScene();
+        return itsOnlyStory;
+      }
+      // Refused before it is sent: asking for a story drops the scene on screen. A list the server doesn't give
+      // decides nothing.
+      if (!storyAllowed(options, xmlPath) || (xmlList.length > 0 && !listed)) {
+        refuse();
+      } else if (await store.getState().selectStory(xmlPath)) {
+        await client.send('');
+        return true;
+      }
+      if (isNew) set({ lobby: true });
+      return false;
+    }),
+    beginOperatorStory: (xmlPath) => opening(async () => {
+      if (client.getState().elements.length === 0) await client.send('');
+      const { sessionId } = client.getState();
+      if (xmlPath && sessionId && sessionId !== storedSession && mayChooseStory()
+          && await store.getState().selectStory(xmlPath)) {
+        await client.send('');
+      }
+      await showScene();
+    }),
     enterLobby: () => set({ lobby: true }),
     resetStory: () => client.resetStory(),
     refreshXmlList: () => client.refreshXmlList(),
@@ -140,6 +251,17 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
       const id = crypto.randomUUID();
       set((s) => ({ toasts: [...s.toasts, { id, message }] }));
     },
+    addProblem: (message) => {
+      const id = crypto.randomUUID();
+      set((s) => (s.toasts.some((t) => t.message === message) ? s
+        : { toasts: [...s.toasts, { id, message, problem: true }] }));
+    },
+
+    setMenu: (menu) => {
+      if (options.menus === 'always') return;
+      prefs.set(PREF_KEYS.MENU, menu);
+      set({ menu });
+    },
 
     dismissToast: (id) => {
       set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
@@ -152,7 +274,7 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
       store.setState(state);
       stylesheets.sync(state.stylesheets, state.baseUrl, state.fileRequestToken ?? undefined, state.sessionId ?? undefined);
     }),
-    client.on('notice', ({ message }) => store.getState().addToast(message)),
+    client.on('notice', ({ message }) => store.getState().addProblem(message)),
     client.on('viewport', ({ mode }) => {
       if (mode === 'maximized' && host.fullscreenTarget && !prefs.getBoolean(PREF_KEYS.VIEWPORT_IGNORE_MAXIMIZE)) {
         host.fullscreenTarget.requestFullscreen?.().catch(() => {});
@@ -167,6 +289,7 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
     urlHistory,
     options,
     host,
+    typingTexts: new Set(),
     dispose() {
       unsubscribers.forEach((unsubscribe) => unsubscribe());
       client.closeStreams();

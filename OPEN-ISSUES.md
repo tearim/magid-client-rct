@@ -5,6 +5,14 @@ Agents add new findings here instead of fixing code they weren't asked to touch 
 Issues in the client core belong in its own repo's `OPEN-ISSUES.md` (`tearim/magid-client-core`).
 Delete an entry once it's resolved. Each entry: what's wrong, where, why it matters, and a suggested fix.
 
+## Build / tooling
+
+### B1. `npm run icons` overwrites the owner's icons (2026-12-17)
+- `magid-app/scripts/make-icons.mjs` renders the rasters in `public/` from `favicon.svg`. Since 2026-12-14 they are the
+  owner's ready-made files (`magid-red-icons.zip`, magid-ui-kit.md §9), which the script would replace with its own
+  rendering; it doesn't know `favicon-48.png` either.
+- Fix idea: remove the script and its `icons` entry in `package.json` and the READMEs, or let it write the manifest only.
+
 ## Rendering
 
 ### R7. An async text input is replaced when it sends `update-symbol`: fixed in the core, not released (2026-12-08)

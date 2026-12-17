@@ -7,7 +7,7 @@ import { useTypewriter } from '../hooks/useTypewriter';
 import { PREF_KEYS } from '../prefs/prefHelper';
 import { renderWithBreaks, TypingStyle } from '../lib/renderText';
 import { renderHtml } from '../lib/renderHtml';
-import { useMagidHost, useMagidStore, usePrefs } from '../store/magidStore';
+import { useMagidHost, useMagidInstance, useMagidStore, usePrefs } from '../store/magidStore';
 import { useImpliedClasses } from '../hooks/useImpliedClasses';
 import { DetachedElement } from './DetachedElement';
 import { MagidImage } from './MagidImage';
@@ -30,6 +30,7 @@ export function NarrationText({ data, onComplete }: Props) {
   const [skipTimelines, setSkipTimelines] = useState(() => prefs.getBoolean(PREF_KEYS.NARRATION_IGNORE_TEXT_TL));
   const completionReportedRef = useRef(false);
   const { keyTarget } = useMagidHost();
+  const { typingTexts } = useMagidInstance();
   const className = useImpliedClasses(data.class);
   const htmlPolicy = useMagidStore((s) => s.htmlPolicy);
   const baseUrl = useMagidStore((s) => s.baseUrl);
@@ -55,6 +56,9 @@ export function NarrationText({ data, onComplete }: Props) {
   useEffect(() => {
     // The window in the full app; the Magid area (while it has focus) when embedded.
     const handler = (e: Event) => {
+      // an Esc that closes a dialog skips nothing
+      const target = e.composedPath()[0];
+      if (e.defaultPrevented || (target instanceof Element && target.closest('[role="dialog"]'))) return;
       if ((e as KeyboardEvent).key === 'Escape') setSkipTimelines(true);
     };
     keyTarget.addEventListener('keydown', handler);
@@ -65,6 +69,14 @@ export function NarrationText({ data, onComplete }: Props) {
   const consequentalTypingConfig = getConsequentalTypingConfig(className);
   const displayed = useTypewriter(timeline, skipTimelines, consequentalTypingConfig);
   const cleanText = resolveCleanText(timeline);
+  const typing = visible && displayed !== cleanText;
+  // Known to the shortcuts (useShortcuts): Esc skips this text before it collapses the menu.
+  useEffect(() => {
+    if (!typing) return;
+    const text = {};
+    typingTexts.add(text);
+    return () => { typingTexts.delete(text); };
+  }, [typing, typingTexts]);
   const completed = normalizedDeferMs === 0 && visible && displayed === cleanText;
 
   useEffect(() => {

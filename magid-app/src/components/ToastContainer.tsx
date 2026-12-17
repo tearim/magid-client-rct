@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
-import { useMagidStore } from '../store/magidStore';
+import { useMagidStore, useMountOptions, type Toast } from '../store/magidStore';
 import copyIcon from '../assets/icons/copy.svg?raw';
 import pinIcon from '../assets/icons/pin.svg?raw';
 import clockIcon from '../assets/icons/clock.svg?raw';
@@ -13,8 +13,12 @@ const SNOOZE_MS = 30000;
 // dismiss time now varies (default / snoozed / pinned).
 const CLOSE_ANIM_MS = 400;
 
-function ToastItem({ id, message }: { id: string; message: string }) {
+function ToastItem({ id, message, problem }: Toast) {
   const dismissToast = useMagidStore((s) => s.dismissToast);
+  // In reading mode the header can't show what is wrong: the notice leads there (magid-ui-kit.md §13.4).
+  const { chrome } = useMountOptions();
+  const offersMenu = useMagidStore((s) => s.menu === 'reading') && !!problem && chrome === 'full';
+  const setMenu = useMagidStore((s) => s.setMenu);
   const [copied, setCopied] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -75,6 +79,12 @@ function ToastItem({ id, message }: { id: string; message: string }) {
       onClick={() => { if (!pinned) dismissToast(id); }}
     >
       {message}
+      {offersMenu && (
+        <button type="button" className={`mg-btn mg-btn--sm mg-ghost mg-btn--neutral ${styles.showMenu}`}
+                onClick={(e) => { e.stopPropagation(); setMenu('expanded'); dismissToast(id); }}>
+          Show menu
+        </button>
+      )}
       <div className={styles.toastActions}>
         <button
           type="button"
@@ -118,7 +128,7 @@ export function ToastContainer() {
   return (
     <div className={`${styles.container} mg-chrome`}>
       {toasts.map((toast) => (
-        <ToastItem key={toast.id} id={toast.id} message={toast.message} />
+        <ToastItem key={toast.id} {...toast} />
       ))}
     </div>
   );

@@ -9,10 +9,12 @@ export type { Freedom } from '../embed/options';
 //   {
 //     "client-servers-freedom": "closed",         // open (default), closed or bound
 //     "client-servers": ["/magid", "https://b.example/magid"],   // with closed: the pool, absolute or relative
-//     "client-server": "/magid",                  // with bound: the one server, absolute or relative to the page
+//     "client-server": "/magid",                  // with bound: the one server, absolute or relative to the page;
+//                                                 // with open: the server to start on while the player has none saved
 //     "client-story-freedom": "closed",           // open (default), closed or bound; bound needs a bound server
 //     "client-stories": ["oasis/oasis.xml"],      // with closed: the stories the player may begin
 //     "client-story": "versicherung-story/integria-versicherung.xml"   // with bound, optional: else the server's default
+//     "client-controls": "story-only"             // full (default), or story-only: the story without header or Options
 //   }
 //
 // Servers: open, the player sets any (the Options); closed, the welcome page offers the pool and nothing else; bound,
@@ -76,10 +78,14 @@ export function parseRuntimeConfig(raw: unknown, pageHref: string): RuntimeConfi
   if (!isFreedom(serversFreedom)) return { kind: 'error', message: serversFreedom };
   if (!isFreedom(storyFreedom)) return { kind: 'error', message: storyFreedom };
 
-  const chromeSetting = config['client-controls'];
-  const chromeStory = chromeSetting === 'story-only';
+  const controls = String(config['client-controls'] ?? '').trim().toLowerCase() || 'full';
+  if (controls !== 'full' && controls !== 'story-only') {
+    return { kind: 'error', message: `client-controls: "${String(config['client-controls'])}" is neither full nor story-only` };
+  }
+  const server = config['client-server'];
+  const serverNamed = server !== undefined && server !== null && server !== '';
 
-  if (serversFreedom === 'open' && storyFreedom === 'open' && !chromeStory) return { kind: 'none' };
+  if (serversFreedom === 'open' && storyFreedom === 'open' && controls === 'full' && !serverNamed) return { kind: 'none' };
 
   if (storyFreedom === 'bound' && serversFreedom !== 'bound') {
     return { kind: 'error', message: 'client-story-freedom "bound" needs client-servers-freedom "bound": one story from one server' };
@@ -87,7 +93,6 @@ export function parseRuntimeConfig(raw: unknown, pageHref: string): RuntimeConfi
 
   const options: MagidMountOptions = { serverFreedom: serversFreedom };
   if (serversFreedom === 'bound') {
-    const server = config['client-server'];
     if (typeof server !== 'string' || !server.trim()) {
       return { kind: 'error', message: 'client-servers-freedom "bound" needs client-server: the one server' };
     }
@@ -104,6 +109,10 @@ export function parseRuntimeConfig(raw: unknown, pageHref: string): RuntimeConfi
       servers.push(resolved);
     }
     options.servers = servers;
+  } else if (serverNamed) {
+    const resolved = typeof server === 'string' ? address(server, pageHref) : undefined;
+    if (!resolved) return { kind: 'error', message: `client-server: "${String(server)}" is not an address` };
+    options.defaultServer = resolved;
   }
 
   if (storyFreedom === 'bound') {
@@ -112,14 +121,14 @@ export function parseRuntimeConfig(raw: unknown, pageHref: string): RuntimeConfi
       return { kind: 'error', message: 'client-story must name a story (its id on the server), or be left out' };
     }
     options.story = typeof story === 'string' ? story.trim() : undefined;
-    options.chrome = 'story';
-  } else if (chromeStory) {
+    options.storyBound = true;
     options.chrome = 'story';
   } else if (storyFreedom === 'closed') {
     const stories = names(config, 'client-stories', 'the stories of client-story-freedom "closed"');
     if (typeof stories === 'string') return { kind: 'error', message: stories };
     options.stories = stories;
   }
+  if (controls === 'story-only') options.chrome = 'story';
   return { kind: 'config', options };
 }
 

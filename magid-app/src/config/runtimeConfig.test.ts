@@ -17,6 +17,7 @@ describe('parseRuntimeConfig', () => {
         serverFreedom: 'bound',
         baseUrl: 'https://stories.example/magid',
         story: 'versicherung-story/integria-versicherung.xml',
+        storyBound: true,
         chrome: 'story',
       },
     });
@@ -140,6 +141,37 @@ describe('parseRuntimeConfig', () => {
     const result = parseRuntimeConfig({ 'client-story-freedom': 'closed', 'client-stories': 'oasis/oasis.xml' }, PAGE);
 
     expect(result.kind === 'error' && result.message).toContain('client-stories must list');
+  });
+
+  it('reads story-only controls on an otherwise open client', () => {
+    expect(parseRuntimeConfig({ 'client-controls': 'story-only' }, PAGE))
+      .toEqual({ kind: 'config', options: { serverFreedom: 'open', chrome: 'story' } });
+  });
+
+  it('keeps the closed stories of a story-only client', () => {
+    const result = parseRuntimeConfig({
+      'client-controls': 'story-only', 'client-story-freedom': 'closed', 'client-stories': ['oasis/oasis.xml'],
+    }, PAGE);
+
+    expect(result).toEqual({
+      kind: 'config', options: { serverFreedom: 'open', chrome: 'story', stories: ['oasis/oasis.xml'] },
+    });
+  });
+
+  it('reads full controls as the default', () => {
+    expect(parseRuntimeConfig({ 'client-controls': 'full' }, PAGE)).toEqual({ kind: 'none' });
+  });
+
+  it('refuses unknown controls, naming the key', () => {
+    const result = parseRuntimeConfig({ 'client-controls': 'storyonly' }, PAGE);
+
+    expect(result.kind === 'error' && result.message).toContain('client-controls: "storyonly"');
+  });
+
+  it('reads the server of an open client as the one it starts on', () => {
+    expect(parseRuntimeConfig({ 'client-server': '/magid' }, PAGE)).toEqual({
+      kind: 'config', options: { serverFreedom: 'open', defaultServer: 'https://stories.example/magid' },
+    });
   });
 
   it('refuses a configuration that is not an object', () => {

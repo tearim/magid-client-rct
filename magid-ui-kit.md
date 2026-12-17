@@ -68,6 +68,9 @@ behaves the same without copying code between repos by hand.
 10. Cross-browser support and fallbacks
 11. Reference markup: header, Options modal, Server Stats
 12. Per-repo migration checklist
+13. Header: menu toggle and reading mode
+14. Keyboard shortcuts
+15. Icon family
 
 ---
 
@@ -515,6 +518,9 @@ the ↻ refresh button). Put the button next to the label.
 `:has()` fallback (§10): also toggle an `is-checked` class on the label in JS.
 
 ### 5.6 Header
+The header's parts, left to right: Options and the actions (one group, which the menu toggle shows and hides), the
+status, the menu toggle (§13). Options has the **sliders** icon (§11.1). ☰ is not used anywhere in Magid: most people
+read it as "the menu", and only the toggle may look like one.
 ```css
 .mg-header {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--mg-space-3);
@@ -524,11 +530,14 @@ the ↻ refresh button). Put the button next to the label.
 :root:not(.mg-edges-plain) .mg-header {
   border-image: linear-gradient(90deg, var(--mg-edge-quiet), var(--mg-crimson) 50%, var(--mg-edge-quiet)) 1;
 }
-.mg-header__status { margin-left: auto; }
-.mg-header__actions { display: flex; gap: var(--mg-space-3); }
+.mg-header__group { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--mg-space-3); }
+.mg-header__actions { margin-left: auto; display: flex; gap: var(--mg-space-3); }
+.mg-header__status { margin-inline: var(--mg-space-1); }   /* with the gap, 16px to the actions and to the toggle */
 @container mg (max-width: 640px) {
   .mg-header { padding: 12px 16px; gap: 10px; }
-  .mg-header__actions { flex-basis: 100%; display: grid;
+  .mg-header__group { display: contents; }                 /* two rows: Options, status, toggle; then the actions */
+  .mg-header__status { margin-left: auto; }
+  .mg-header__actions { order: 1; margin-left: 0; flex-basis: 100%; display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--mg-space-2); }
   .mg-header__actions .mg-btn { padding: 0 6px; font-size: var(--mg-fs-sm); }
   .mg-header__actions .mg-btn__icon { display: none; }
@@ -771,7 +780,7 @@ is required (`viewport-fit=cover` enables the safe-area insets on notched phones
 ### 7.4 Per-component behaviour
 | Component | phone | tablet | desktop | wide / ultrawide |
 |---|---|---|---|---|
-| Header | row 1: Options + status; row 2: 3 equal action buttons, no icons | one row, icons hidden below ~760px container width | one row with icons | same as desktop; stays inside `--mg-page-max` |
+| Header | reading mode at first (§13.5); expanded, row 1: Options + status + menu toggle; row 2: 3 equal action buttons, no icons | one row, icons hidden below ~760px container width | one row with icons | same as desktop; stays inside `--mg-page-max` |
 | Start screen `.mg-start` (logo + title) | logo 56% of width, title ≈ 30px, content starts near the top | centred vertically | centred | centred; logo max 240px |
 | Options modal | full-width sheet from the top, 16px margin, scrolls inside; footer buttons wrap | centred, max 480px | centred, max 480px | same |
 | Stat tiles | 1 column (2 if container ≥ 420px) | 2 columns | 4 columns | 4 columns, never more |
@@ -856,7 +865,7 @@ whiskers. The `< >` brackets say "XML".
 
 Use it **inline** (not `<img>`) so hover and blink work. Colour: Crimson in both
 themes. Variants: with brackets (default), without brackets (drop the last
-path), and the stroke-only mark for favicons (§9).
+path), and the face variant for favicons and app icons (§9, §15).
 
 ```html
 <svg class="mg-logo" xmlns="http://www.w3.org/2000/svg" viewBox="6 10 144 104"
@@ -915,29 +924,20 @@ Notes:
 
 ## 9. Favicon set
 
-The face does not survive 16px, so the favicon is the stroke-only mark: head
-zigzag + jaw.
+The favicon shows the cat's face, so that the mark doesn't read as a rune: the head and jaw stroke, two dot eyes and a
+cat mouth (ω with a raised, curved snout). §15 has the whole icon family; a client's favicon is the red one.
 
 `public/favicon.svg`
 ```svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="34 12 72 100" fill="none"
-     stroke="#c80024" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
-  <style>@media (prefers-color-scheme: dark){path{stroke:#ff5c72}}</style>
-  <path d="M40 20 L54 38 L70 20 L86 38 L100 20 L100 66 C100 94 84 106 50 106"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 12 80 100" fill="none" stroke="#c80024" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><style>@media (prefers-color-scheme: dark){path,circle{stroke:#ff5c72}circle{fill:#ff5c72}}</style><path d="M40 20 L54 38 L70 20 L86 38 L100 20 L100 66 C100 94 84 106 50 106"/><circle cx="60" cy="58" r="6" fill="#c80024" stroke="none"/><circle cx="84" cy="58" r="6" fill="#c80024" stroke="none"/><path stroke-width="6" d="M61.5 75.5 C62 80.5 65 82.2 67.6 80.6 C70.4 78.8 71.6 74.5 72 70.5 C72.4 74.5 73.6 78.8 76.4 80.6 C79 82.2 82 80.5 82.5 75.5"/></svg>
 ```
 (The lighter red in dark browser chrome keeps the mark visible on dark tab
 bars; it is the dark-theme danger token, so it stays on-palette.)
 
-Raster fallbacks, generated from the SVG with any rasteriser available in the
-repo toolchain (e.g. `sharp`, `rsvg-convert`, `inkscape`), on a transparent
-background unless noted:
-- `favicon-32.png` (32×32), `favicon-16.png` (16×16)
-- `favicon.ico` containing 16 + 32 + 48
-- `apple-touch-icon.png` 180×180 — **opaque** Near-black `#090a0a` background,
-  mark centred at ~62% height
-- `icon-192.png`, `icon-512.png` — same as Apple icon;
-  `icon-maskable-512.png` with the mark inside the central 80% safe zone
+Raster files come ready-made from the owner, one zip per family member (`magid-red-icons.zip`, `magid-blue-icons.zip`,
+`magid-server-green-icons.zip`); use them as they are:
+- `favicon-16.png`, `favicon-32.png`, `favicon-48.png`; `favicon.ico` containing 16 + 32 + 48
+- `apple-touch-icon.png` 180×180, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`: on Night `rgb(9 10 10)`
 
 ```html
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -989,12 +989,12 @@ describe the intended fallback, not a guarantee of version numbers.
 
 ### 11.1 Header
 ```html
-<header class="mg-header">
-  <button class="mg-btn mg-ghost mg-btn--neutral" aria-haspopup="dialog">
-    <svg class="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+<header class="mg-header" data-menu="expanded">        <!-- or "reading" (§13) -->
+  <div class="mg-header__group" id="mg-header-actions">
+  <button class="mg-btn mg-ghost mg-btn--neutral" aria-haspopup="dialog" aria-keyshortcuts="O Alt+O" title="Options (O)">
+    <svg class="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 4h6M11 4h3M2 12h3M8 12h6"/><circle cx="9.5" cy="4" r="1.5"/><circle cx="6.5" cy="12" r="1.5"/></svg>
     Options
   </button>
-  <span class="mg-status mg-header__status" data-state="online" role="status">Online</span>
   <div class="mg-header__actions">
     <button class="mg-btn mg-ghost mg-btn--warm">
       <svg class="mg-btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M13 2.5v3h-3"/></svg>
@@ -1009,6 +1009,13 @@ describe the intended fallback, not a guarantee of version numbers.
       End session
     </button>
   </div>
+  </div>
+  <span class="mg-status mg-header__status" data-state="online" role="status">Online</span>
+  <button class="mg-btn mg-ghost mg-btn--icon mg-btn--neutral mg-menu-toggle" data-state="online"
+          aria-expanded="true" aria-controls="mg-header-actions" aria-label="Hide menu"
+          aria-keyshortcuts="M Alt+M" title="Hide menu (M)">
+    <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+  </button>
 </header>
 ```
 
@@ -1105,3 +1112,145 @@ describe the intended fallback, not a guarantee of version numbers.
 - [ ] Passes 200% zoom and 320px reflow without page-level horizontal scroll.
 - [ ] Checked in: Chrome, Firefox, Safari (desktop + iOS), dark and light, at every size in §7.8, with `.mg-edges-plain` on and off, with reduced motion on.
 - [ ] Report back: anything not applied, any contrast issue found, any place where a new colour seemed necessary (do NOT add it — ask).
+- [ ] Menu toggle at the far right; status between actions and toggle; ☰ not used anywhere.
+- [ ] Reading mode hides the whole header incl. Options; floating toggle with status dot; problems surface by toast or auto-expand.
+- [ ] Menu state persisted; phone defaults to reading mode; one-time hint shown once.
+- [ ] Shortcuts M / O / Esc / Alt variants per §14, incl. the off switch in Options and the "never while typing" rule.
+- [ ] Favicons are the face version; icon family colours per §15.
+
+---
+
+## 13. Header: menu toggle and reading mode
+
+(§13–§15: the owner's addendum of 2026-12-17.)
+
+### 13.1 Two states
+```
+reading mode (collapsed):                                          [⋯•]
+expanded:  [⚙ Options]   [⏮ Restart story] [↻ Refresh] [⏻ End session]   ● Online  [✕]
+```
+- **Expanded:** the full header, plus the menu toggle at the far right edge.
+- **Reading mode:** the header bar disappears completely, Options included. Only the toggle stays, floating in the
+  top-right corner over the story. The reader sees the story and nothing more.
+
+### 13.2 Placement rules
+- The toggle is the **last** element on the right, at the edge (easy to reach with a mouse and a right thumb; far from
+  Options, so the two can't be mis-tapped).
+- In the expanded header the **status sits between the actions and the toggle**. It is not clickable, so it acts as a
+  buffer: End session (destructive, remembered across restarts) is never directly next to the toggle. Keep 12–16px on
+  both sides of the status.
+- The status does not move between the two states; only the action group (and Options) appear or disappear.
+
+### 13.3 The toggle
+- A real `<button>`, ≥ 44×44px, with `aria-expanded`, `aria-controls` (the header's action region) and a label that
+  switches between "Show menu" and "Hide menu".
+- Icon: three dots (more) when collapsed, a cross when expanded. Never ☰.
+- Floating in reading mode: `position: fixed`, top-right, inside `env(safe-area-inset-top/right)`. Quiet, slightly
+  translucent background (surface at ~80%), but the **icon keeps full contrast (≥ 3:1)**. Never fade it out completely.
+  The story keeps that corner free at its start, so no story content sits under the toggle.
+- Jaw corners and the usual `.mg-ghost` hover apply.
+- It floats as a child of the app's root, beside the `mg` container, not in it: browsers where a container query's box
+  contains layout would hold a fixed element back. The keyboard focus goes with it.
+
+### 13.4 Status in reading mode
+- The status shrinks to a **dot badge on the toggle** (top-right of the button, 8px, ring in the light theme as in
+  §1.2). Online: no dot. Offline / error: yellow / red.
+- **Problems surface by themselves.** When the session ends, the connection drops or the server reports an error, a
+  toast names the problem and offers "Show menu". A reader must never sit in front of a dead story without knowing why.
+
+### 13.5 Defaults and persistence
+- The state (`expanded` / `reading`) is stored in `localStorage` (`magid-menu`), like the theme.
+- First visit: **phone → reading mode**, tablet and larger → expanded.
+- On phones, expanding shows the two-row header (§5.6, §7.4).
+- The first time reading mode is entered, a hint points at the toggle ("Menu is here"). That it was shown is stored;
+  it never comes again.
+- Options is reached via the expanded menu, or directly with the `O` shortcut (§14).
+
+### 13.6 Motion
+The action group (and Options) fade and slide in from the toggle's side in `var(--mg-dur-quick)` (0.3s); instant under
+reduced motion. Collapsing is instant. The header bar's height change must not shift the story's scroll position (the
+browser's scroll anchoring).
+
+### 13.7 CSS
+Markup: §11.1. The dot is `::before`, since `.mg-btn::after` is the hover corner.
+```css
+/* the menu toggle and reading mode (§13) */
+.mg-menu-toggle { min-width: 44px; min-height: 44px; }
+.mg-header[data-menu="reading"] { display: none; }
+.mg-btn.mg-menu-toggle--floating, .mg-menu-hint {   /* .mg-btn: before its own position: relative */
+  position: fixed; z-index: 800;   /* over the story, under the dialogs */
+  top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+}
+.magid-embedded > .mg-menu-toggle--floating, .magid-embedded > .mg-menu-hint { position: absolute; }
+.mg-menu-toggle--floating { background: var(--mg-surface); border-color: var(--mg-line); color: var(--mg-text); }
+@supports (background: color-mix(in srgb, red, blue)) {
+  .mg-menu-toggle--floating:not(:hover, :focus-visible) { background: color-mix(in srgb, var(--mg-surface) 80%, transparent); }
+}
+/* the status as a dot (::after is the hover corner's); none while online */
+.mg-menu-toggle--floating::before {
+  content: ""; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--mg-dot-ring);
+}
+.mg-menu-toggle--floating[data-state="online"]::before  { display: none; }
+.mg-menu-toggle--floating[data-state="offline"]::before { background: var(--mg-status-offline); }
+.mg-menu-toggle--floating[data-state="error"]::before   { background: var(--mg-status-error); }
+.mg-menu-hint {
+  margin-right: 52px; min-height: 44px; padding: 0 14px; cursor: pointer;
+  background: var(--mg-surface); color: var(--mg-text); border: 1px solid var(--mg-action);
+  border-radius: var(--mg-r-control); font-size: var(--mg-fs-sm);
+}
+/* the menu opens from the toggle's side (§13.6) */
+.mg-header[data-opened] .mg-header__group > * { animation: mg-menu-in var(--mg-dur-quick) var(--mg-ease); }
+@keyframes mg-menu-in { from { opacity: 0; transform: translateX(16px); } }
+@media (prefers-reduced-motion: reduce) { .mg-header[data-opened] .mg-header__group > * { animation: none; } }
+```
+
+---
+
+## 14. Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| `M` | toggle the menu (reading mode ↔ expanded) |
+| `O` | open Options directly, also from reading mode |
+| `Esc` | close Options; if none is open, skip a text being typed out; if there is none, collapse to reading mode |
+| `Alt+M` / `Alt+O` (`⌥M` / `⌥O`) | the same, also while typing and when a story has claimed the keyboard |
+
+Rules:
+1. **Never while typing.** Ignore plain letters when focus is in `input`, `textarea`, `select` or a `[contenteditable]`
+   element.
+2. **Stories come first.** A story that handles keys itself can claim the keyboard; while it does, only the `Alt`/`⌥`
+   variants work. It does so in its `<config>`: `<client-var name="story-keyboard" value="claimed" />` (`free` is the
+   default; it ends with the story).
+3. **Can be switched off** (WCAG 2.1 SC 2.1.4 "Character Key Shortcuts"): Options has a "Keyboard shortcuts" checkbox,
+   on by default, stored in `localStorage` (`magid-shortcuts`). Off means all the letters, the `Alt` variants too; `Esc`
+   stays.
+4. Match `event.code` (`KeyM`, `KeyO`), not `event.key` (⌥M gives "µ" on macOS; layouts differ).
+5. Do nothing when `Ctrl` or `⌘` is held: never hijack browser shortcuts.
+6. Show the key in tooltips ("Options (O)") and set `aria-keyshortcuts` on the buttons.
+7. Check that `Alt+M` / `Alt+O` don't collide with browser menus in Chrome, Edge and Firefox on Windows before relying
+   on them.
+
+---
+
+## 15. Icon family
+
+One shape, three members. Same mem stroke (head zigzag + jaw), same proportions.
+
+| Member | Inside the mem | Light | Dark / app icon | Used by |
+|---|---|---|---|---|
+| Clients | cat face (dot eyes, ω mouth with raised curved snout) | `#c80024` | `#ff5c72` | magid-client-rct, magid-client-js |
+| magid-gui | cat face | `#4b5f82` | `#a9b8d4` | the management GUI |
+| Server | `<` bracket + six-tooth gear | `#2b7a4b` | `#6cc48a` | server pages / admin, not client-facing |
+
+The status green `#22c55e` is NOT used for the server icon (it would read as an "online" dot).
+
+**Client favicon.svg** (red): §9. For magid-gui replace `#c80024` → `#4b5f82` and `#ff5c72` → `#a9b8d4`.
+
+**Server favicon.svg** (green):
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 12 80 100" fill="none" stroke="#2b7a4b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><style>@media (prefers-color-scheme: dark){path{stroke:#6cc48a}.gear{fill:#6cc48a}}</style><path d="M40 20 L54 38 L70 20 L86 38 L100 20 L100 66 C100 94 84 106 50 106"/><path class="br" stroke-width="7" d="M47 55 L37 65 L47 75"/><path class="gear" fill="#2b7a4b" fill-rule="evenodd" stroke="#2b7a4b" stroke-width="1.5" d="M71.29 53.06 L71.81 48.30 L78.19 48.30 L78.71 53.06 L83.49 55.82 L87.87 53.89 L91.05 59.41 L87.19 62.24 L87.19 67.76 L91.05 70.59 L87.87 76.11 L83.49 74.18 L78.71 76.94 L78.19 81.70 L71.81 81.70 L71.29 76.94 L66.51 74.18 L62.13 76.11 L58.95 70.59 L62.81 67.76 L62.81 62.24 L58.95 59.41 L62.13 53.89 L66.51 55.82 Z M80.5 65 A5.5 5.5 0 1 0 69.5 65 A5.5 5.5 0 1 0 80.5 65 Z"/></svg>
+```
+
+The path data of the face and the gear must stay byte-identical; ask the owner before changing it. The large logo (§8,
+inline SVG with almond pupils, glance and blink) is another drawing; the face variant is for icon sizes only.

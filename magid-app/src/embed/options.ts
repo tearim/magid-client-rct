@@ -11,7 +11,7 @@ export type Freedom = 'open' | 'closed' | 'bound';
 export interface MagidMountOptions {
   mode?: MagidMode;
   // Server to talk to. Embedded: the operator's server (default http://localhost:8090). App: given (the page link's
-  // magidServer, see serverFromLink), it wins over the saved pref and replaces it; otherwise the saved pref wins.
+  // `server`, config/pageLink.ts), it wins over the saved pref and replaces it; otherwise the saved pref wins.
   baseUrl?: string;
   // Story to load when the instance starts a new session (the XML path the server lists in list-xmls). An instance
   // that resumes a stored session keeps its story and progress.
@@ -34,9 +34,23 @@ export interface MagidMountOptions {
   // With serverFreedom 'closed': the pool, absolute addresses.
   servers?: string[];
   // A closed story freedom (§4): the only stories the player may begin, as the server's list-xmls names them.
-  // Undefined: every story the server offers. (A bound story is `story` with chrome 'story'.)
+  // Undefined: every story the server offers.
   stories?: string[];
+  // A bound story freedom: `story` is the only one, or, without it, the one the server starts with.
+  storyBound?: boolean;
+  // With open servers: the server to start on while the player has none saved (config.json's client-server).
+  defaultServer?: string;
+  // The story the page's link asks for (config/pageLink.ts): started at once, without the lobby, if the client's
+  // freedom and the server allow it. A session that already plays it resumes.
+  linkStory?: string;
+  // The page was reloaded: a running or ended session stays as it is, whatever the link asks for.
+  reloaded?: boolean;
+  // The header at the start, for this visit: 'minimize' (reading mode), 'full', or 'always' (it can't be collapsed).
+  // Undefined: as the player left it; at first collapsed on a phone.
+  menus?: MenusSetting;
 }
+
+export type MenusSetting = 'minimize' | 'full' | 'always';
 
 export interface ResolvedMountOptions {
   mode: MagidMode;
@@ -51,22 +65,14 @@ export interface ResolvedMountOptions {
   // The servers the player may use: the closed pool, or the bound server alone; empty when open.
   servers: string[];
   stories: string[] | undefined;
+  storyBound: boolean;
+  defaultServer: string | undefined;
+  linkStory: string | undefined;
+  reloaded: boolean;
+  menus: MenusSetting | undefined;
 }
 
 export const DEFAULT_SERVER = 'http://localhost:8090';
-
-// The server a shared link names: `?magidServer=<url>`, absolute or relative to the page (`/magid` → the page's own
-// origin + /magid, e.g. through the dev server's proxy). Undefined when the link names none or names no valid URL.
-export function serverFromLink(href: string): string | undefined {
-  const page = new URL(href);
-  const server = page.searchParams.get('magidServer')?.trim();
-  if (!server) return undefined;
-  try {
-    return new URL(server, page).toString().replace(/\/+$/, '');
-  } catch {
-    return undefined;
-  }
-}
 
 // A server address as the client compares it: an absolute one as the URL parser writes it; no trailing slash.
 export function normalizeServer(url: string): string {
@@ -87,6 +93,7 @@ export function serverAllowed(options: ResolvedMountOptions, url: string): boole
 
 // Whether the client's story freedom lets the player begin `path` (a story id as list-xmls names it).
 export function storyAllowed(options: ResolvedMountOptions, path: string): boolean {
+  if (options.storyBound) return path === options.story;
   return !options.stories || options.stories.includes(path);
 }
 
@@ -113,5 +120,10 @@ export function resolveMountOptions(options: MagidMountOptions = {}): ResolvedMo
     serverFreedom,
     servers,
     stories: options.stories,
+    storyBound: options.storyBound ?? false,
+    defaultServer: options.defaultServer,
+    linkStory: options.linkStory,
+    reloaded: options.reloaded ?? false,
+    menus: options.menus,
   };
 }

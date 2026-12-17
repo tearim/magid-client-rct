@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act } from 'react';
+import { STORAGE_KEYS } from '@magiden/client-core';
 import { mountMagid, type MagidHandle } from './embed/mountMagid';
 import { PREF_KEYS } from './prefs/prefHelper';
 import type { MagidMountOptions } from './embed/options';
@@ -54,6 +55,7 @@ describe('the header’s buttons', () => {
   });
 
   it('offers Restart story, Refresh and End session while a story is on screen', async () => {
+    localStorage.setItem(STORAGE_KEYS.SESSION_ID, session['session-id']);  // a story is being played
     fakeServer();
     await mountApp();
 
@@ -120,6 +122,7 @@ describe('the header’s buttons', () => {
   });
 
   it('offers Refresh list only on the server lobby', async () => {
+    localStorage.setItem(STORAGE_KEYS.SESSION_ID, session['session-id']);  // a story is being played
     fakeServer();
     await mountApp();
 
@@ -128,6 +131,7 @@ describe('the header’s buttons', () => {
   });
 
   it('offers only Connect once the session was ended', async () => {
+    localStorage.setItem(STORAGE_KEYS.SESSION_ID, session['session-id']);  // a story is being played
     fakeServer();
     await mountApp();
     await click(headerButton('End session'));

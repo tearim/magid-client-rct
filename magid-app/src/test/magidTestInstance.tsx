@@ -11,6 +11,7 @@ export function magidTestInstance(options: MagidMountOptions = {}): MagidInstanc
     fullscreenTarget: null,
     setWindowSize: () => {},
     overlayTarget: root,
+    isPhone: () => false,
     stylesheets: { container: document.head, scope: null },
   });
 }

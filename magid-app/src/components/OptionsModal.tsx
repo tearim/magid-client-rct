@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { PREF_KEYS } from '../prefs/prefHelper';
+import { PREF_KEYS, shortcutsEnabled } from '../prefs/prefHelper';
 import { useTheme } from '../ui/useTheme';
 import { useDialogFocus } from '../ui/useDialogFocus';
 import type { ThemePref } from '../ui/theme';
@@ -48,6 +48,7 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
   const [ignoreTextTL, setIgnoreTextTL]       = useState(() => prefs.getBoolean(PREF_KEYS.NARRATION_IGNORE_TEXT_TL));
   const [ignoreMaximize, setIgnoreMaximize]   = useState(() => prefs.getBoolean(PREF_KEYS.VIEWPORT_IGNORE_MAXIMIZE));
   const [debugAlwaysAllowConnectivity, setDebugAlwaysAllowConnectivity] = useState(() => prefs.getBoolean(PREF_KEYS.DEBUG_ALWAYS_ALLOW_CONNECTIVITY));
+  const [shortcuts, setShortcuts]      = useState(() => shortcutsEnabled(prefs));
   const [volume, setVolume]            = useState(() => {
     const raw = parseFloat(prefs.get(PREF_KEYS.MUSIC_VOLUME, ''));
     return isNaN(raw) ? 0.8 : raw;
@@ -116,6 +117,7 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
     prefs.setBoolean(PREF_KEYS.NARRATION_IGNORE_TEXT_TL, ignoreTextTL);
     prefs.setBoolean(PREF_KEYS.VIEWPORT_IGNORE_MAXIMIZE, ignoreMaximize);
     prefs.setBoolean(PREF_KEYS.DEBUG_ALWAYS_ALLOW_CONNECTIVITY, debugAlwaysAllowConnectivity);
+    prefs.setBoolean(PREF_KEYS.SHORTCUTS, shortcuts);
     prefs.setDouble(PREF_KEYS.MUSIC_VOLUME, volume);
     if (!serversFixed) onBaseUrlChange(serverAddr);
     onClose();
@@ -221,6 +223,10 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
         <label className="mg-check">
           <input type="checkbox" checked={ignoreMaximize} onChange={(e) => setIgnoreMaximize(e.target.checked)} />
           Ignore maximization requests
+        </label>
+        <label className="mg-check">
+          <input type="checkbox" checked={shortcuts} onChange={(e) => setShortcuts(e.target.checked)} />
+          Keyboard shortcuts (M: menu, O: Options)
         </label>
         <label className="mg-check">
           <input

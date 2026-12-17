@@ -67,6 +67,12 @@ command handling is in `story-server/agnostic` (`MagidServerCoreActions`, `Magid
 reference is `MAGIDML-TAG-REFERENCE.md` there. Story content (for real `magid:///…` URLs, CSS classes, `implied-classes-of:` vars)
 is in its `content/` directory. Read it when a protocol question comes up; don't change it from here.
 
+### Messages between the repositories
+
+[`claude-comms.md`](claude-comms.md) is this repository's inbox: the Claude working on the server leaves requests there.
+Read it at the start of a session and tell the owner what is open. When something must change in the server repository,
+write it into `../com.zarterstein/claude-comms.md`; the rules are at the top of the file.
+
 ## What this is
 
 Web-ready React client for the Magid server — a declarative storytelling engine driven by
@@ -146,9 +152,11 @@ already started its one), `isolation: 'shadow'`, `storagePrefix: 'magid.'`,
   `magid-embed.css` next to the script (embed build) or as mirrored Vite `<style>`s (dev).
 `main.tsx` doesn't mount directly: `startApp.ts` first reads `config.json` beside the page
 (`config/runtimeConfig.ts`, Magid's PACKAGING-PLAN D1; README "Runtime configuration") into mount options:
-`serverFreedom` with `servers` (the closed pool) or `baseUrl` (bound), `stories` (closed), and for bound/bound
-`chrome: 'story'` with its story. They win over the link's `?magidServer=` (a closed pool still follows a link to one
-of its servers). The store enforces them (`setBaseUrl`, `selectStory`, `beginStory`; `serverAllowed`, `storyAllowed`
+`serverFreedom` with `servers` (the closed pool), `baseUrl` (bound) or `defaultServer` (open), `stories` (closed),
+`storyBound` with its `story`, and `chrome: 'story'` (a bound story, or `client-controls: story-only`). They win over
+the page's link (`config/pageLink.ts`: `?server=`, `story`, `menus`, `theme`; README "Sharing a story"), which only
+fills in what they leave open (`linkStory`, `menus`, `reloaded`; a closed pool still follows a link to one of its
+servers). The store enforces them (`setBaseUrl`, `selectStory`, `beginStory`; `serverAllowed`, `storyAllowed`
 in `embed/options.ts`); WelcomePage, ServerLobbyPage and OptionsModal only leave out what would be refused.
 Nothing in components may touch `document`/`window` directly: use the host (`useMagidHost()`).
 `index.css` only styles inside `.magid-app-root`; the full app's `<body>` rules are in `app-page.css` (main.tsx only).
@@ -170,10 +178,13 @@ module-level singletons, so two Magids can share a page. Component tests wrap in
 `App.tsx` decides which top-level screen to show based on store state, not routing (no router
 in this app). Two lobbies (owner, 2026-12-06): `WelcomePage`, the client lobby (no session: the remembered servers,
 Connect), and `ServerLobbyPage`, the server lobby (the stories to begin there: the default, the last five played, all).
-Connect without a session sets the store's `lobby`: the session's first scene waits behind the server lobby until
-▶ Begin (`beginStory`). Otherwise `MagidRoot` renders the elements. An ended session stays ended: `selectStory` opens
-no session, End session is remembered (`session.ended`) and stops the startup connect. With `chrome: 'story'` (embedded) it renders only `MagidRoot` (or a
-loading/error line), the blocked banner and toasts. `MagidRoot`/`MagidElement` dispatches
+The store opens sessions: `connect` (a new session goes to the lobby, `lobby`, where the server lets the player choose a
+story, else straight into its story), `beginLinkedStory` (the link's story, refused with a notice) and
+`beginOperatorStory` (story-only). A new session's first answer holds **no scene**: the reply `''` after it fetches one.
+While they work, `opening` keeps every screen away so that none flashes by. Otherwise `MagidRoot` renders the elements.
+An ended session stays ended: `selectStory` opens no session, End session is remembered (`session.ended`) and stops the
+startup connect. With `chrome: 'story'` (embedded) it renders only `MagidRoot` (or a loading/error line), the blocked
+banner and toasts. `MagidRoot`/`MagidElement` dispatches
 `ParsedElement`s to focused renderers (`MenuScene`, `NarrationText`, `ImageElement`, `CommandButton`,
 `VisualFade`, `ResponsesContainer`, `DetachedElement`). `ResponsesContainer` and `MagidRoot` reveal narrations one after
 another (each waits for the previous one's `onComplete`, unless it has a `defer`); standalone images (`ImageElement`)
@@ -184,10 +195,16 @@ notices, not routine narration). The Restart story button, the XML picker and Se
 `reload-xml`, `set-xml` and `server-stats` **and** `mayUse(…)` allows the caller `restart`, `choose-story` and
 `monitor` (everything until the server announces its categories; older servers don't).
 
+The header (magid-ui-kit.md §13, §14; `menu.test.tsx`) is `expanded` or in `reading` mode (store `menu`, pref
+`magid-menu`, a phone starts in reading mode): then only `MenuToggle` is left, in a portal on the host's root, and
+problems (`addProblem`: the core's notices, a lost connection) are toasts with "Show menu". `useShortcuts` has M, O and
+Esc; `typingTexts` of the instance holds the narrations being typed, which Esc skips first. A story that handles keys itself claims
+the plain letters with the client variable `story-keyboard: claimed` (only Alt+M and Alt+O then work).
+
 The header's buttons follow the screen (`App.tsx`: `storyShown`, `lobbyShown`; `App.test.tsx`): Restart story and
 Refresh only with a story on screen (a scene being fetched counts, so they don't blink between scenes); on the server
 lobby neither, nor Connect, but Refresh list (`refreshXmlList`, where the player may choose a story) and End session
-under the label Disconnect; on the welcome page Connect.
+under the label Disconnect (with a bound server there is neither); on the welcome page Connect.
 
 `DetachedElement` follows the same single-source-of-truth pattern as the core's `ELEMENT_PARSERS`:
 `DETACHED_ELEMENT_RENDERERS` maps `element-type` → renderer (`input` → `InputElement`, `image` → `MagidImage`). Add new

@@ -31,7 +31,7 @@ describe('startApp', () => {
 
     expect(mount).toHaveBeenCalledWith(root, {
       mode: 'app', serverFreedom: 'bound', baseUrl: 'https://stories.example/magid', story: 'hola/hola.xml',
-      chrome: 'story',
+      storyBound: true, chrome: 'story',
     });
   });
 
@@ -66,6 +66,55 @@ describe('startApp', () => {
 
     expect(mount.mock.calls[0][1].baseUrl).toBeUndefined();
     expect(mount.mock.calls[0][1].servers).toEqual(['https://stories.example/magid', 'https://other.example/magid']);
+  });
+
+  it('takes the link’s story and menus, which nothing in the configuration decides', async () => {
+    const mount = fakeMount();
+
+    await startApp(document.createElement('div'),
+      'https://stories.example/?server=https://other.example/magid&story=oasis/oasis.xml&menus=minimize',
+      answering(CLOSED, { status: 200 }), mount);
+
+    expect(mount.mock.calls[0][1]).toMatchObject({
+      baseUrl: 'https://other.example/magid', linkStory: 'oasis/oasis.xml', menus: 'minimize',
+    });
+  });
+
+  it('keeps a story-bound client on its story and without menus whatever the link names', async () => {
+    const mount = fakeMount();
+
+    await startApp(document.createElement('div'), 'https://stories.example/?story=oasis/oasis.xml&menus=full',
+      answering(BOUND, { status: 200 }), mount);
+
+    const options = mount.mock.calls[0][1];
+    expect([options.linkStory, options.story, options.chrome]).toEqual([undefined, 'hola/hola.xml', 'story']);
+  });
+
+  it('follows a link to any server when only the stories are closed', async () => {
+    const mount = fakeMount();
+
+    await startApp(document.createElement('div'), 'https://stories.example/?server=/magid',
+      answering(JSON.stringify({ 'client-story-freedom': 'closed', 'client-stories': ['oasis/oasis.xml'] }), { status: 200 }), mount);
+
+    expect(mount.mock.calls[0][1].baseUrl).toBe('https://stories.example/magid');
+  });
+
+  it('shows only the story with menus=none', async () => {
+    const mount = fakeMount();
+
+    await startApp(document.createElement('div'), 'https://stories.example/?story=oasis/oasis.xml&menus=none',
+      answering('', { status: 404 }), mount);
+
+    expect(mount.mock.calls[0][1]).toMatchObject({ chrome: 'story', linkStory: 'oasis/oasis.xml' });
+  });
+
+  it('passes on that the page was reloaded', async () => {
+    const mount = fakeMount();
+
+    await startApp(document.createElement('div'), 'https://stories.example/?story=oasis/oasis.xml',
+      answering('', { status: 404 }), mount, true);
+
+    expect(mount.mock.calls[0][1].reloaded).toBe(true);
   });
 
   it('without config.json mounts today\'s app, with the server the link names', async () => {
