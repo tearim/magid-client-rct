@@ -1014,7 +1014,7 @@ describe the intended fallback, not a guarantee of version numbers.
   <button class="mg-btn mg-ghost mg-btn--icon mg-btn--neutral mg-menu-toggle" data-state="online"
           aria-expanded="true" aria-controls="mg-header-actions" aria-label="Hide menu"
           aria-keyshortcuts="M Alt+M" title="Hide menu (M)">
-    <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+    <span class="mg-corner mg-corner--in" aria-hidden="true"><span class="mg-corner__box"></span><span class="mg-corner__line"></span></span>   <!-- "Show menu": mg-corner--out -->
   </button>
 </header>
 ```
@@ -1126,8 +1126,8 @@ describe the intended fallback, not a guarantee of version numbers.
 
 ### 13.1 Two states
 ```
-reading mode (collapsed):                                          [⋯•]
-expanded:  [⚙ Options]   [⏮ Restart story] [↻ Refresh] [⏻ End session]   ● Online  [✕]
+reading mode (collapsed):                                          [↙•]
+expanded:  [⚙ Options]   [⏮ Restart story] [↻ Refresh] [⏻ End session]   ● Online  [↗]
 ```
 - **Expanded:** the full header, plus the menu toggle at the far right edge.
 - **Reading mode:** the header bar disappears completely, Options included. Only the toggle stays, floating in the
@@ -1144,7 +1144,8 @@ expanded:  [⚙ Options]   [⏮ Restart story] [↻ Refresh] [⏻ End session]  
 ### 13.3 The toggle
 - A real `<button>`, ≥ 44×44px, with `aria-expanded`, `aria-controls` (the header's action region) and a label that
   switches between "Show menu" and "Hide menu".
-- Icon: three dots (more) when collapsed, a cross when expanded. Never ☰.
+- Icon: a small button in the corner and an arrowhead, which move into the corner ("Hide menu") or out of it ("Show
+  menu"); on hover the one that leads takes the accent (§13.7, `.mg-corner`). Never ☰.
 - Floating in reading mode: `position: fixed`, top-right, inside `env(safe-area-inset-top/right)`. Quiet, slightly
   translucent background (surface at ~80%), but the **icon keeps full contrast (≥ 3:1)**. Never fade it out completely.
   The story keeps that corner free at its start, so no story content sits under the toggle.
@@ -1167,8 +1168,9 @@ expanded:  [⚙ Options]   [⏮ Restart story] [↻ Refresh] [⏻ End session]  
 - Options is reached via the expanded menu, or directly with the `O` shortcut (§14).
 
 ### 13.6 Motion
-The action group (and Options) fade and slide in from the toggle's side in `var(--mg-dur-quick)` (0.3s); instant under
-reduced motion. Collapsing is instant. The header bar's height change must not shift the story's scroll position (the
+Opening: the bar and the status fade in, the action group (and Options) fade and slide in from the toggle's side.
+Collapsing: the story takes the header's place at once and the header fades out over it. Both in `var(--mg-dur-quick)`
+(0.3s), instant under reduced motion; the toggle itself never fades. The header bar's height change must not shift the story's scroll position (the
 browser's scroll anchoring).
 
 ### 13.7 CSS
@@ -1176,7 +1178,45 @@ Markup: §11.1. The dot is `::before`, since `.mg-btn::after` is the hover corne
 ```css
 /* the menu toggle and reading mode (§13) */
 .mg-menu-toggle { min-width: 44px; min-height: 44px; }
-.mg-header[data-menu="reading"] { display: none; }
+/* its icon: a small button (a box with the Jaw) and an arrowhead, which an invisible line carries by length and angle */
+.mg-corner { position: relative; display: block; width: 22px; height: 22px; color: var(--mg-focus); }
+.mg-corner__box {
+  position: absolute; top: 1px; right: 1px; box-sizing: border-box; width: 11px; height: 8px;
+  border: 1.8px solid currentColor; border-radius: 1px .5px 3px .5px;
+  transition: width var(--mg-dur-quick) var(--mg-ease), height var(--mg-dur-quick) var(--mg-ease),
+              border-radius var(--mg-dur-quick) var(--mg-ease), border-color var(--mg-dur-quick) var(--mg-ease);
+}
+.mg-corner__line {
+  position: absolute; height: 3.8px; transform-origin: 0 110%;
+  transition: width var(--mg-dur-quick) var(--mg-ease), transform var(--mg-dur-quick) var(--mg-ease);
+}
+.mg-corner__line::after {
+  content: ""; position: absolute; right: -.5px; top: 50%; box-sizing: border-box; width: 5px; height: 5px;
+  border-top: 1.8px solid currentColor; border-right: 1.8px solid currentColor;
+  transform: translateY(-50%) rotate(45deg); transition: border-color var(--mg-dur-quick) var(--mg-ease);
+}
+/* "Hide menu": into the corner. "Show menu": out of it */
+.mg-corner--in  .mg-corner__line { left: 2px;  top: 19.5px; width: 11px; transform: rotate(-54deg); }
+.mg-corner--out .mg-corner__line { left: 10px; top: 1px;    width: 8px;  transform: rotate(131deg); }
+/* hover: the box shrinks into its corner, in the accent, and the arrowhead follows; or it grows, led by the arrowhead,
+   which has the accent. Not on touch screens, where a tap would leave it so */
+@media (hover: hover) {
+  .mg-menu-toggle:is(:hover, :focus-visible) .mg-corner--in .mg-corner__box {
+    width: 8px; height: 6px; border-radius: 2.3px .5px 3px .5px; border-color: var(--mg-danger);
+  }
+  .mg-menu-toggle:is(:hover, :focus-visible) .mg-corner--in .mg-corner__line { width: 15px; transform: rotate(-48deg); }
+  .mg-menu-toggle:is(:hover, :focus-visible) .mg-corner--out .mg-corner__box {
+    width: 13px; height: 9.5px; border-radius: 2.3px .5px 3px .5px;
+  }
+  .mg-menu-toggle:is(:hover, :focus-visible) .mg-corner--out .mg-corner__line { width: 13px; transform: rotate(115deg); }
+  .mg-menu-toggle:is(:hover, :focus-visible) .mg-corner--out .mg-corner__line::after { border-color: var(--mg-danger); }
+}
+/* collapsing: the story has the header's place at once, and the header fades out over it (`display` waits for the fade;
+   browsers that can't make it wait hide the header at once) */
+.mg-header { transition: opacity var(--mg-dur-quick) var(--mg-ease), display var(--mg-dur-quick) allow-discrete; }
+.mg-header[data-menu="reading"] {
+  display: none; opacity: 0; position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none;
+}
 .mg-btn.mg-menu-toggle--floating, .mg-menu-hint {   /* .mg-btn: before its own position: relative */
   position: fixed; z-index: 800;   /* over the story, under the dialogs */
   top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
@@ -1188,7 +1228,7 @@ Markup: §11.1. The dot is `::before`, since `.mg-btn::after` is the hover corne
 }
 /* the status as a dot (::after is the hover corner's); none while online */
 .mg-menu-toggle--floating::before {
-  content: ""; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%;
+  content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%;
   box-shadow: 0 0 0 1.5px var(--mg-dot-ring);
 }
 .mg-menu-toggle--floating[data-state="online"]::before  { display: none; }
@@ -1199,10 +1239,16 @@ Markup: §11.1. The dot is `::before`, since `.mg-btn::after` is the hover corne
   background: var(--mg-surface); color: var(--mg-text); border: 1px solid var(--mg-action);
   border-radius: var(--mg-r-control); font-size: var(--mg-fs-sm);
 }
-/* the menu opens from the toggle's side (§13.6) */
+/* opening: the bar and the status fade in, the menu also slides in from the toggle's side; the toggle itself stays (§13.6) */
+.mg-header[data-opened] { animation: mg-header-in var(--mg-dur-quick) var(--mg-ease); }
+@keyframes mg-header-in { from { background-color: transparent; border-image-width: 0; border-color: transparent; } }
+.mg-header[data-opened] .mg-header__status { animation: mg-fade-in var(--mg-dur-quick) var(--mg-ease); }
+@keyframes mg-fade-in { from { opacity: 0; } }
 .mg-header[data-opened] .mg-header__group > * { animation: mg-menu-in var(--mg-dur-quick) var(--mg-ease); }
 @keyframes mg-menu-in { from { opacity: 0; transform: translateX(16px); } }
-@media (prefers-reduced-motion: reduce) { .mg-header[data-opened] .mg-header__group > * { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mg-header[data-opened], .mg-header[data-opened] .mg-header__status, .mg-header[data-opened] .mg-header__group > * { animation: none; }
+}
 ```
 
 ---

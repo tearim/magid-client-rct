@@ -41,11 +41,9 @@ export function MenuToggle({ expanded, status, controls, onToggle, takeFocus, sh
       title={shortcuts ? `${label} (M)` : label}
       onClick={onToggle}
     >
-      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-        {expanded
-          ? <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
-          : <g fill="currentColor" stroke="none"><circle cx="3" cy="8" r="1.5" /><circle cx="8" cy="8" r="1.5" /><circle cx="13" cy="8" r="1.5" /></g>}
-      </svg>
+      <span className={`mg-corner mg-corner--${expanded ? 'in' : 'out'}`} aria-hidden="true">
+        <span className="mg-corner__box" /><span className="mg-corner__line" />
+      </span>
     </button>
   );
 }
