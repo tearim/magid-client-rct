@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { ParsedElement } from '@magiden/client-core';
 import { MenuScene } from './MenuScene';
 import { NarrationText } from './NarrationText';
@@ -51,14 +51,9 @@ interface Props {
 }
 
 export function MagidRoot({ elements, onVisualComplete, busy = false }: Props) {
+  // One reveal per scene: App mounts each scene afresh (keyed by the core's sceneSerial), while an update of the scene
+  // (new elements, the same scene) goes on from where its reveal is.
   const [visibleNarrationCount, setVisibleNarrationCount] = useState(1);
-  const prevElementsRef = useRef(elements);
-
-  useEffect(() => {
-    if (prevElementsRef.current === elements) return;
-    prevElementsRef.current = elements;
-    setVisibleNarrationCount(1);
-  }, [elements]);
 
   const handleNarrationComplete = useCallback(() => {
     setVisibleNarrationCount((count) => count + 1);

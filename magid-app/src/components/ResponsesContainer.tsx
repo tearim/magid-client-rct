@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback } from 'react';
 import type { ParsedElement } from '@magiden/client-core';
 import { MagidElement } from './MagidRoot';
 
@@ -28,15 +28,7 @@ function getNarrationDeferMs(el: ParsedElement): number {
 export function ResponsesContainer({ elements }: Props) {
   const [unlockedCount, setUnlockedCount] = useState(() => initialUnlocked(elements));
   const [visibleNarrationCount, setVisibleNarrationCount] = useState(1);
-  const prevElementsRef = useRef(elements);
-
-  // Reset unlock/queue state only when elements actually change (not on initial mount).
-  useEffect(() => {
-    if (prevElementsRef.current === elements) return;
-    prevElementsRef.current = elements;
-    setUnlockedCount(initialUnlocked(elements));
-    setVisibleNarrationCount(1);
-  }, [elements]);
+  // Unlock and queue state belong to the scene: a new scene mounts afresh (MagidRoot), an update of it keeps them.
 
   const handleComplete = useCallback(() => {
     setUnlockedCount((prev) => {

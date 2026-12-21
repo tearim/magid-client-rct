@@ -181,7 +181,9 @@ Connect), and `ServerLobbyPage`, the server lobby (the stories to begin there: t
 The store opens sessions: `connect` (a new session goes to the lobby, `lobby`, where the server lets the player choose a
 story, else straight into its story), `beginLinkedStory` (the link's story, refused with a notice) and
 `beginOperatorStory` (story-only). A new session's first answer holds **no scene**: the reply `''` after it fetches one.
-While they work, `opening` keeps every screen away so that none flashes by. Otherwise `MagidRoot` renders the elements.
+While they work, `opening` keeps every screen away so that none flashes by. Otherwise `MagidRoot` renders the elements,
+mounted afresh for each scene (keyed by the core's `sceneSerial`: an async input's update of the scene is no new scene)
+inside `StoryErrorBoundary`, which shows an error line with "Show the scene again" in place of a scene that throws.
 An ended session stays ended: `selectStory` opens no session, End session is remembered (`session.ended`) and stops the
 startup connect. With `chrome: 'story'` (embedded) it renders only `MagidRoot` (or a loading/error line), the blocked
 banner and toasts. `MagidRoot`/`MagidElement` dispatches

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { MagidRoot } from './components/MagidRoot';
-import { sceneKey } from './lib/sceneKey';
+import { StoryErrorBoundary } from './components/StoryErrorBoundary';
 import { WelcomePage } from './components/WelcomePage';
 import { ServerLobbyPage } from './components/ServerLobbyPage';
 import { OptionsModal } from './components/OptionsModal';
@@ -18,7 +18,7 @@ import { DEFAULT_SERVER, normalizeServer, serverAllowed, storyAllowed } from './
 import styles from './App.module.css';
 
 export default function App() {
-  const { elements, isLoading, baseUrl, setBaseUrl, sendCommand, beginStory, resetStory, can, mayUse, connected,
+  const { elements, sceneSerial, isLoading, baseUrl, setBaseUrl, sendCommand, beginStory, resetStory, can, mayUse, connected,
           menuClass, sessionId, endSession, serverConnected, connectivityBlockedError, serverName, lobby,
           opening, connect: openSession, beginLinkedStory, beginOperatorStory, refreshXmlList, menu, setMenu,
           addProblem } = useMagidStore();
@@ -195,6 +195,16 @@ export default function App() {
                 shortcuts={shortcuts} onToggle={() => changeMenu(reading ? 'expanded' : 'reading')} />
   );
 
+  // The story on screen, one mount per scene (sceneSerial: an update of the scene, an async input's, is no new scene
+  // and keeps what is on screen, focus and typing included). An exception in it shows an error line in its place (keeping the header,
+  // so the player can Refresh or End session) until a scene replaces it.
+  const storyView = (
+    <StoryErrorBoundary key={sceneSerial} onRetry={() => void sendCommand('')} busy={isLoading}
+                        className={styles.storyStatus}>
+      <MagidRoot elements={elements} busy={isLoading} />
+    </StoryErrorBoundary>
+  );
+
   if (chrome === 'story') {
     return (
       <div className={styles.shell}>
@@ -205,7 +215,7 @@ export default function App() {
         )}
         <main className={[styles.main, impliedMenuClass].filter(Boolean).join(' ')}>
           {elements.length > 0
-            ? <MagidRoot key={sceneKey(elements)} elements={elements} busy={isLoading} />
+            ? storyView
             : <div className={styles.storyStatus}>{statusMsg || (isLoading ? 'Loading…' : '')}</div>}
         </main>
         <ToastContainer />
@@ -318,7 +328,7 @@ export default function App() {
         {opening ? null : lobby && serverConnected
           ? <ServerLobbyPage />
           : elements.length > 0
-            ? <MagidRoot key={sceneKey(elements)} elements={elements} busy={isLoading} />
+            ? storyView
             : isLoading
               ? null
               : serverConnected
