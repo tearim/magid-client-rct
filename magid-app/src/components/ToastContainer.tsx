@@ -75,7 +75,7 @@ function ToastItem({ id, message, problem }: Toast) {
 
   return (
     <div
-      className={`${styles.toast} ${closing ? styles.toastClosing : ''}`}
+      className={`${styles.toast} ${problem ? styles.toastProblem : ''} ${closing ? styles.toastClosing : ''}`}
       onClick={() => { if (!pinned) dismissToast(id); }}
     >
       {message}

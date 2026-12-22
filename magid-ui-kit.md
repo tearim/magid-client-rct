@@ -1158,6 +1158,8 @@ expanded:  [⚙ Options]   [⏮ Restart story] [↻ Refresh] [⏻ End session]  
   §1.2). Online: no dot. Offline / error: yellow / red.
 - **Problems surface by themselves.** When the session ends, the connection drops or the server reports an error, a
   toast names the problem and offers "Show menu". A reader must never sit in front of a dead story without knowing why.
+- **Toasts are neutral unless something went wrong.** A toast is the surface with a Slate edge and the normal text;
+  only a problem toast gets the Crimson edge and danger text (never a solid Crimson fill).
 
 ### 13.5 Defaults and persistence
 - The state (`expanded` / `reading`) is stored in `localStorage` (`magid-menu`), like the theme.
