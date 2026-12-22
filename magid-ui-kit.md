@@ -1276,6 +1276,13 @@ Rules:
 6. Show the key in tooltips ("Options (O)") and set `aria-keyshortcuts` on the buttons.
 7. Check that `Alt+M` / `Alt+O` don't collide with browser menus in Chrome, Edge and Firefox on Windows before relying
    on them.
+8. **A story's choices may have hotkeys** (`<choice hotkey="w or up arrow">`, sent as `command-hotkeys`; the server's
+   `MAGIDML-TAG-REFERENCE.md`, "Hotkeys"). While its choice is on screen a hotkey comes before the client's letters
+   (rules 1 and 2 need no claim for it); `Esc`, `Alt+M` and `Alt+O` stay the client's; never while typing or in a
+   dialog. Options turns them off on their own ("Story hotkeys: keys a story gives its choices", `magid-story-hotkeys`)
+   or with all the letters (rule 3). Name them in the button's tooltip and `aria-keyshortcuts`. The first scene with
+   hotkeys of each story the player begins shows a toast, "This story uses the keyboard: point at a choice to see its
+   key." (not on a phone, nor with hotkeys off). Telling the player which keys do what is the story's own job.
 
 ---
 

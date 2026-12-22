@@ -5,7 +5,8 @@ import { createStylesheetSync, type StylesheetTarget } from '../lib/cssUtils';
 import { CLIENT_TYPE } from '../api/magidClient';
 import type { ClientConfig } from '../config/clientConfig';
 import { DEFAULT_SERVER, serverAllowed, storyAllowed, type ResolvedMountOptions } from '../embed/options';
-import { createPrefs, createUrlHistory, PREF_KEYS, type Prefs, type UrlHistory } from '../prefs/prefHelper';
+import { createPrefs, createUrlHistory, PREF_KEYS, storyHotkeysEnabled, type Prefs, type UrlHistory } from '../prefs/prefHelper';
+import { HOTKEYS_NOTICE, sceneHasHotkeys } from '../lib/hotkeys';
 
 // React adapter over @magiden/client-core's MagidClient: the protocol (session, scene/freshness recovery, config, detached
 // elements, story loading) lives in the core. One MagidInstance per mount (embed/mountMagid.tsx): its store mirrors the
@@ -269,10 +270,21 @@ export function createMagidInstance(options: ResolvedMountOptions, host: MagidHo
   }));
 
   const stylesheets = createStylesheetSync(host.stylesheets);
+  // The first scene with hotkeys of each story the player begins (per session and chosen story; again after a reload)
+  // tells them that the story uses the keyboard. Not on a phone, nor with the hotkeys switched off.
+  const hotkeysAnnounced = new Set<string>();
+  const announceHotkeys = (state: MagidClientState) => {
+    if (!state.sessionId || host.isPhone() || !storyHotkeysEnabled(prefs) || !sceneHasHotkeys(state.elements)) return;
+    const story = `${state.sessionId}|${prefs.get(PREF_KEYS.STORY_XML, '')}`;
+    if (hotkeysAnnounced.has(story)) return;
+    hotkeysAnnounced.add(story);
+    store.getState().addToast(HOTKEYS_NOTICE);
+  };
   const unsubscribers = [
     client.subscribe((state) => {
       store.setState(state);
       stylesheets.sync(state.stylesheets, state.baseUrl, state.fileRequestToken ?? undefined, state.sessionId ?? undefined);
+      announceHotkeys(state);
     }),
     client.on('notice', ({ message }) => store.getState().addProblem(message)),
     client.on('viewport', ({ mode }) => {

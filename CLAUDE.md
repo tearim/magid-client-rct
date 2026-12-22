@@ -202,6 +202,10 @@ The header (magid-ui-kit.md §13, §14; `menu.test.tsx`) is `expanded` or in `re
 problems (`addProblem`: the core's notices, a lost connection) are toasts with "Show menu". `useShortcuts` has M, O and
 Esc; `typingTexts` of the instance holds the narrations being typed, which Esc skips first. A story that handles keys itself claims
 the plain letters with the client variable `story-keyboard: claimed` (only Alt+M and Alt+O then work).
+A choice's hotkeys (`<choice hotkey="w or up arrow">`, the server's `command-hotkeys`) are matched by `lib/hotkeys.ts`
+(framework-free; magid-client-js has a copy) and picked by `CommandButton` while it is shown, in the capture phase, so
+they come before M and O; Esc, Alt+M and Alt+O stay the client's. Options turns them off ("Story hotkeys",
+`storyHotkeysEnabled`, or with all shortcuts); the store shows a toast at the first scene with hotkeys of each story.
 
 The header's buttons follow the screen (`App.tsx`: `storyShown`, `lobbyShown`; `App.test.tsx`): Restart story and
 Refresh only with a story on screen (a scene being fetched counts, so they don't blink between scenes); on the server

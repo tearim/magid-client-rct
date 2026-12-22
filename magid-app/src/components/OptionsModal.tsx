@@ -49,6 +49,7 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
   const [ignoreMaximize, setIgnoreMaximize]   = useState(() => prefs.getBoolean(PREF_KEYS.VIEWPORT_IGNORE_MAXIMIZE));
   const [debugAlwaysAllowConnectivity, setDebugAlwaysAllowConnectivity] = useState(() => prefs.getBoolean(PREF_KEYS.DEBUG_ALWAYS_ALLOW_CONNECTIVITY));
   const [shortcuts, setShortcuts]      = useState(() => shortcutsEnabled(prefs));
+  const [storyHotkeys, setStoryHotkeys] = useState(() => prefs.get(PREF_KEYS.STORY_HOTKEYS, 'true') !== 'false');
   const [volume, setVolume]            = useState(() => {
     const raw = parseFloat(prefs.get(PREF_KEYS.MUSIC_VOLUME, ''));
     return isNaN(raw) ? 0.8 : raw;
@@ -118,6 +119,7 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
     prefs.setBoolean(PREF_KEYS.VIEWPORT_IGNORE_MAXIMIZE, ignoreMaximize);
     prefs.setBoolean(PREF_KEYS.DEBUG_ALWAYS_ALLOW_CONNECTIVITY, debugAlwaysAllowConnectivity);
     prefs.setBoolean(PREF_KEYS.SHORTCUTS, shortcuts);
+    prefs.setBoolean(PREF_KEYS.STORY_HOTKEYS, storyHotkeys);
     prefs.setDouble(PREF_KEYS.MUSIC_VOLUME, volume);
     if (!serversFixed) onBaseUrlChange(serverAddr);
     onClose();
@@ -227,6 +229,15 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
         <label className="mg-check">
           <input type="checkbox" checked={shortcuts} onChange={(e) => setShortcuts(e.target.checked)} />
           Keyboard shortcuts (M: menu, O: Options)
+        </label>
+        <label className="mg-check">
+          <input
+            type="checkbox"
+            checked={storyHotkeys}
+            disabled={!shortcuts}
+            onChange={(e) => setStoryHotkeys(e.target.checked)}
+          />
+          Story hotkeys: keys a story gives its choices
         </label>
         <label className="mg-check">
           <input
