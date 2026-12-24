@@ -128,146 +128,148 @@ export function OptionsModal({ baseUrl, onBaseUrlChange, onClose, onMessage, onO
   return (
     <div className="mg-backdrop mg-chrome" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={dialogRef} className="mg-modal" role="dialog" aria-modal="true" aria-labelledby="mg-opt-title">
-        <h2 id="mg-opt-title" className="mg-modal__title">Options</h2>
+        <div className="mg-modal__body">
+          <h2 id="mg-opt-title" className="mg-modal__title">Options</h2>
 
-        {!serversFixed && <label className="mg-field">
-          <span className="mg-field__label">Server address</span>
-          <input
-            ref={urlInputRef}
-            list="magid-url-history"
-            type="text"
-            value={serverAddr}
-            onChange={(e) => setServerAddr(e.target.value)}
-            className="mg-input mg-ghost"
-            placeholder="http://localhost:8090"
-          />
-          <datalist id="magid-url-history">
-            {urlHistoryList.map((u) => <option key={u} value={u} />)}
-          </datalist>
-        </label>}
+          {!serversFixed && <label className="mg-field">
+            <span className="mg-field__label">Server address</span>
+            <input
+              ref={urlInputRef}
+              list="magid-url-history"
+              type="text"
+              value={serverAddr}
+              onChange={(e) => setServerAddr(e.target.value)}
+              className="mg-input mg-ghost"
+              placeholder="http://localhost:8090"
+            />
+            <datalist id="magid-url-history">
+              {urlHistoryList.map((u) => <option key={u} value={u} />)}
+            </datalist>
+          </label>}
 
-        {/* the theme (magid-ui-kit.md §3.4): saved at once; Cancel doesn't revert it */}
-        <fieldset className="mg-segmented" role="radiogroup" aria-label="Theme">
-          <legend className="mg-field__label">Theme</legend>
-          {THEME_CHOICES.map(([value, label]) => (
-            <label key={value} className={themePref === value ? 'is-checked' : undefined}>
-              <input type="radio" name="mg-theme" value={value} checked={themePref === value}
-                     onChange={() => setThemePref(value)} /> {label}
-            </label>
-          ))}
-        </fieldset>
-
-        {canSelectStory && <>
-        <div className="mg-field">
-          <div className="mg-row" style={{ alignItems: 'center' }}>
-            <label className="mg-field__label" htmlFor="mg-xml">Story XML</label>
-            <button
-              className="mg-btn mg-ghost mg-btn--icon mg-btn--neutral"
-              onClick={handleRefreshXmls}
-              disabled={refreshingXmls}
-              title="Refresh XML list from server"
-              aria-label="Refresh XML list from server"
-            >
-              {refreshingXmls ? '…' : '↻'}
-            </button>
-          </div>
-          <select
-            value={selectedXml}
-            onChange={(e) => setSelectedXml(e.target.value)}
-            id="mg-xml" className="mg-select mg-ghost"
-          >
-            <option value="">— none —</option>
-            {offeredXmls.map((x) => (
-              <option key={x.path} value={x.path}>
-                {x.name || x.path}
-              </option>
+          {/* the theme (magid-ui-kit.md §3.4): saved at once; Cancel doesn't revert it */}
+          <fieldset className="mg-segmented" role="radiogroup" aria-label="Theme">
+            <legend className="mg-field__label">Theme</legend>
+            {THEME_CHOICES.map(([value, label]) => (
+              <label key={value} className={themePref === value ? 'is-checked' : undefined}>
+                <input type="radio" name="mg-theme" value={value} checked={themePref === value}
+                       onChange={() => setThemePref(value)} /> {label}
+              </label>
             ))}
-          </select>
-          {/* Arm sets the story in the current session (it shows with the next scene); ▶ Begin connects if needed,
-              arms it and starts it */}
-          <div className="mg-row">
-            <button
-              onClick={handleArmXml}
-              disabled={!selectedXml || armingXml || !hasSession}
-              title={hasSession ? undefined : 'Not connected: ▶ Begin connects first'}
-              className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral"
+          </fieldset>
+
+          {canSelectStory && <>
+          <div className="mg-field">
+            <div className="mg-row" style={{ alignItems: 'center' }}>
+              <label className="mg-field__label" htmlFor="mg-xml">Story XML</label>
+              <button
+                className="mg-btn mg-ghost mg-btn--icon mg-btn--neutral"
+                onClick={handleRefreshXmls}
+                disabled={refreshingXmls}
+                title="Refresh XML list from server"
+                aria-label="Refresh XML list from server"
+              >
+                {refreshingXmls ? '…' : '↻'}
+              </button>
+            </div>
+            <select
+              value={selectedXml}
+              onChange={(e) => setSelectedXml(e.target.value)}
+              id="mg-xml" className="mg-select mg-ghost"
             >
-              {armingXml ? 'Arming…' : 'Arm'}
-            </button>
-            <button
-              onClick={handleBegin}
-              disabled={!selectedXml || armingXml}
-              className="mg-btn mg-btn--sm mg-ghost mg-btn--confirm"
-            >
-              ▶ Begin
-            </button>
+              <option value="">— none —</option>
+              {offeredXmls.map((x) => (
+                <option key={x.path} value={x.path}>
+                  {x.name || x.path}
+                </option>
+              ))}
+            </select>
+            {/* Arm sets the story in the current session (it shows with the next scene); ▶ Begin connects if needed,
+                arms it and starts it */}
+            <div className="mg-row">
+              <button
+                onClick={handleArmXml}
+                disabled={!selectedXml || armingXml || !hasSession}
+                title={hasSession ? undefined : 'Not connected: ▶ Begin connects first'}
+                className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral"
+              >
+                {armingXml ? 'Arming…' : 'Arm'}
+              </button>
+              <button
+                onClick={handleBegin}
+                disabled={!selectedXml || armingXml}
+                className="mg-btn mg-btn--sm mg-ghost mg-btn--confirm"
+              >
+                ▶ Begin
+              </button>
+            </div>
+            {!hasSession && <p className="mg-field__hint">Not connected: ▶ Begin connects first.</p>}
           </div>
-          {!hasSession && <p className="mg-field__hint">Not connected: ▶ Begin connects first.</p>}
+
+          {selectedXml && (
+            <p className="mg-field__hint">Active XML: {selectedXml}</p>
+          )}
+
+          <label className="mg-check">
+            <input type="checkbox" checked={startupArm} onChange={(e) => setStartupArm(e.target.checked)} />
+            Auto-load XML on startup
+          </label>
+          </>}
+          <label className="mg-check">
+            <input type="checkbox" checked={ignoreTimelines} onChange={(e) => setIgnoreTimelines(e.target.checked)} />
+            Ignore narration timelines
+          </label>
+          <label className="mg-check">
+            <input type="checkbox" checked={ignoreTextTL} onChange={(e) => setIgnoreTextTL(e.target.checked)} />
+            Ignore text timelines (skip typewriter)
+          </label>
+          <label className="mg-check">
+            <input type="checkbox" checked={ignoreMaximize} onChange={(e) => setIgnoreMaximize(e.target.checked)} />
+            Ignore maximization requests
+          </label>
+          <label className="mg-check">
+            <input type="checkbox" checked={shortcuts} onChange={(e) => setShortcuts(e.target.checked)} />
+            Keyboard shortcuts (M: menu, O: Options)
+          </label>
+          <label className="mg-check">
+            <input
+              type="checkbox"
+              checked={storyHotkeys}
+              disabled={!shortcuts}
+              onChange={(e) => setStoryHotkeys(e.target.checked)}
+            />
+            Story hotkeys: keys a story gives its choices
+          </label>
+          <label className="mg-check">
+            <input
+              type="checkbox"
+              checked={debugAlwaysAllowConnectivity}
+              onChange={(e) => setDebugAlwaysAllowConnectivity(e.target.checked)}
+            />
+            Debug mode: Always allow connectivity
+          </label>
+
+          <label className="mg-field">
+            <span className="mg-field__label">Music volume ({Math.round(volume * 100)}%)</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={volume}
+              onChange={(e) => setVolume(parseFloat(e.target.value))}
+              className="mg-slider"
+            />
+          </label>
+
+          <div className="mg-modal__actions">
+            {canShowStats && <button onClick={onOpenStats} className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral">Server Stats</button>}
+            <button onClick={handleSave} className="mg-btn mg-btn--sm mg-ghost mg-btn--confirm">Save</button>
+            <button onClick={onClose} className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral">Cancel</button>
+          </div>
+
+          <p className="mg-modal__footer">Magid React client {__APP_VERSION__} · client core {__CORE_VERSION__}</p>
         </div>
-
-        {selectedXml && (
-          <p className="mg-field__hint">Active XML: {selectedXml}</p>
-        )}
-
-        <label className="mg-check">
-          <input type="checkbox" checked={startupArm} onChange={(e) => setStartupArm(e.target.checked)} />
-          Auto-load XML on startup
-        </label>
-        </>}
-        <label className="mg-check">
-          <input type="checkbox" checked={ignoreTimelines} onChange={(e) => setIgnoreTimelines(e.target.checked)} />
-          Ignore narration timelines
-        </label>
-        <label className="mg-check">
-          <input type="checkbox" checked={ignoreTextTL} onChange={(e) => setIgnoreTextTL(e.target.checked)} />
-          Ignore text timelines (skip typewriter)
-        </label>
-        <label className="mg-check">
-          <input type="checkbox" checked={ignoreMaximize} onChange={(e) => setIgnoreMaximize(e.target.checked)} />
-          Ignore maximization requests
-        </label>
-        <label className="mg-check">
-          <input type="checkbox" checked={shortcuts} onChange={(e) => setShortcuts(e.target.checked)} />
-          Keyboard shortcuts (M: menu, O: Options)
-        </label>
-        <label className="mg-check">
-          <input
-            type="checkbox"
-            checked={storyHotkeys}
-            disabled={!shortcuts}
-            onChange={(e) => setStoryHotkeys(e.target.checked)}
-          />
-          Story hotkeys: keys a story gives its choices
-        </label>
-        <label className="mg-check">
-          <input
-            type="checkbox"
-            checked={debugAlwaysAllowConnectivity}
-            onChange={(e) => setDebugAlwaysAllowConnectivity(e.target.checked)}
-          />
-          Debug mode: Always allow connectivity
-        </label>
-
-        <label className="mg-field">
-          <span className="mg-field__label">Music volume ({Math.round(volume * 100)}%)</span>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={volume}
-            onChange={(e) => setVolume(parseFloat(e.target.value))}
-            className="mg-slider"
-          />
-        </label>
-
-        <div className="mg-modal__actions">
-          {canShowStats && <button onClick={onOpenStats} className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral">Server Stats</button>}
-          <button onClick={handleSave} className="mg-btn mg-btn--sm mg-ghost mg-btn--confirm">Save</button>
-          <button onClick={onClose} className="mg-btn mg-btn--sm mg-ghost mg-btn--neutral">Cancel</button>
-        </div>
-
-        <p className="mg-modal__footer">Magid React client {__APP_VERSION__} · client core {__CORE_VERSION__}</p>
       </div>
     </div>
   );

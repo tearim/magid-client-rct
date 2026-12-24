@@ -645,12 +645,19 @@ Avatar index: `data-cat = hash(userId) % 6` (any stable string hash, e.g. FNV-1a
   --mg-edge-a: var(--mg-crimson);
   --mg-edge-b: var(--mg-text-muted);
   position: relative; box-sizing: border-box;
-  width: 100%; max-width: 480px; max-height: calc(100dvh - 48px); overflow: auto;
-  border-radius: var(--mg-r-modal); padding: 28px 32px;
-  display: flex; flex-direction: column; gap: 14px;
+  width: 100%; max-width: 480px; max-height: calc(100dvh - 48px); overflow: hidden;
+  border-radius: var(--mg-r-modal);
+  display: flex; flex-direction: column;
   background: var(--mg-modal-bg); color: var(--mg-text);
   -webkit-backdrop-filter: var(--mg-modal-filter);
           backdrop-filter: var(--mg-modal-filter);
+}
+/* the content scrolls inside the frame: the dialog itself doesn't scroll, or its frame (::before, the size of the
+   dialog's box) would scroll away with the content */
+.mg-modal__body {
+  flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  padding: 28px 32px;
+  display: flex; flex-direction: column; gap: 14px;
 }
 /* gradient frame that respects the asymmetric radius */
 .mg-modal::before {
@@ -668,7 +675,7 @@ Avatar index: `data-cat = hash(userId) % 6` (any stable string hash, e.g. FNV-1a
 .mg-modal__footer { margin: 4px 0 0; font-size: .75rem; text-align: center; color: var(--mg-text-muted); }
 @container mg (max-width: 640px) {
   .mg-backdrop { padding: 16px; align-items: flex-start; }
-  .mg-modal { padding: 20px; }
+  .mg-modal__body { padding: 20px; }
   .mg-modal__title { font-size: 1.625rem; }
 }
 ```
@@ -1023,52 +1030,54 @@ describe the intended fallback, not a guarantee of version numbers.
 ```html
 <div class="mg-backdrop">
   <div class="mg-modal" role="dialog" aria-modal="true" aria-labelledby="mg-opt-title">
-    <h2 id="mg-opt-title" class="mg-modal__title">Options</h2>
+    <div class="mg-modal__body">
+      <h2 id="mg-opt-title" class="mg-modal__title">Options</h2>
 
-    <label class="mg-field">
-      <span class="mg-field__label">Server address</span>
-      <input class="mg-input mg-ghost" type="text" list="magid-url-history" placeholder="http://localhost:8090">
-    </label>
-    <datalist id="magid-url-history"></datalist>
+      <label class="mg-field">
+        <span class="mg-field__label">Server address</span>
+        <input class="mg-input mg-ghost" type="text" list="magid-url-history" placeholder="http://localhost:8090">
+      </label>
+      <datalist id="magid-url-history"></datalist>
 
-    <div class="mg-field">
-      <div class="mg-row" style="align-items:center">
-        <label class="mg-field__label" for="mg-xml">Story XML</label>
-        <button class="mg-btn mg-ghost mg-btn--icon mg-btn--neutral" title="Refresh XML list from server" aria-label="Refresh XML list from server">↻</button>
+      <div class="mg-field">
+        <div class="mg-row" style="align-items:center">
+          <label class="mg-field__label" for="mg-xml">Story XML</label>
+          <button class="mg-btn mg-ghost mg-btn--icon mg-btn--neutral" title="Refresh XML list from server" aria-label="Refresh XML list from server">↻</button>
+        </div>
+        <div class="mg-row">
+          <select id="mg-xml" class="mg-select mg-ghost"><!-- options --></select>
+          <button class="mg-btn mg-btn--sm mg-ghost mg-btn--confirm">Arm XML</button>
+        </div>
+        <p class="mg-field__hint">Active XML: versicherung-story/integria-versicherung.xml</p>
       </div>
-      <div class="mg-row">
-        <select id="mg-xml" class="mg-select mg-ghost"><!-- options --></select>
-        <button class="mg-btn mg-btn--sm mg-ghost mg-btn--confirm">Arm XML</button>
+
+      <fieldset class="mg-segmented" role="radiogroup">
+        <legend class="mg-field__label">Theme</legend>
+        <label><input type="radio" name="mg-theme" value="system" checked> System</label>
+        <label><input type="radio" name="mg-theme" value="light"> Light</label>
+        <label><input type="radio" name="mg-theme" value="dark"> Dark</label>
+      </fieldset>
+
+      <div class="mg-checks">
+        <label class="mg-check"><input type="checkbox" checked> Auto-load XML on startup</label>
+        <label class="mg-check"><input type="checkbox"> Ignore narration timelines</label>
+        <label class="mg-check"><input type="checkbox"> Ignore text timelines (skip typewriter)</label>
+        <label class="mg-check"><input type="checkbox" checked> Ignore maximization requests</label>
+        <label class="mg-check"><input type="checkbox" checked> Debug mode: Always allow connectivity</label>
       </div>
-      <p class="mg-field__hint">Active XML: versicherung-story/integria-versicherung.xml</p>
+
+      <label class="mg-field">
+        <span class="mg-field__label">Music volume (0%)</span>
+        <input class="mg-slider" type="range" min="0" max="1" step="0.01" value="0">
+      </label>
+
+      <div class="mg-modal__actions">
+        <button class="mg-btn mg-btn--sm mg-ghost mg-btn--neutral">Server Stats</button>
+        <button class="mg-btn mg-btn--sm mg-ghost mg-btn--confirm">Save</button>
+        <button class="mg-btn mg-btn--sm mg-ghost mg-btn--neutral">Cancel</button>
+      </div>
+      <p class="mg-modal__footer">Magid React client 0.3.0 · client core 0.9.5</p>
     </div>
-
-    <fieldset class="mg-segmented" role="radiogroup">
-      <legend class="mg-field__label">Theme</legend>
-      <label><input type="radio" name="mg-theme" value="system" checked> System</label>
-      <label><input type="radio" name="mg-theme" value="light"> Light</label>
-      <label><input type="radio" name="mg-theme" value="dark"> Dark</label>
-    </fieldset>
-
-    <div class="mg-checks">
-      <label class="mg-check"><input type="checkbox" checked> Auto-load XML on startup</label>
-      <label class="mg-check"><input type="checkbox"> Ignore narration timelines</label>
-      <label class="mg-check"><input type="checkbox"> Ignore text timelines (skip typewriter)</label>
-      <label class="mg-check"><input type="checkbox" checked> Ignore maximization requests</label>
-      <label class="mg-check"><input type="checkbox" checked> Debug mode: Always allow connectivity</label>
-    </div>
-
-    <label class="mg-field">
-      <span class="mg-field__label">Music volume (0%)</span>
-      <input class="mg-slider" type="range" min="0" max="1" step="0.01" value="0">
-    </label>
-
-    <div class="mg-modal__actions">
-      <button class="mg-btn mg-btn--sm mg-ghost mg-btn--neutral">Server Stats</button>
-      <button class="mg-btn mg-btn--sm mg-ghost mg-btn--confirm">Save</button>
-      <button class="mg-btn mg-btn--sm mg-ghost mg-btn--neutral">Cancel</button>
-    </div>
-    <p class="mg-modal__footer">Magid React client 0.3.0 · client core 0.9.5</p>
   </div>
 </div>
 ```
