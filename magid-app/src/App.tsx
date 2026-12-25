@@ -4,6 +4,8 @@ import { MagidRoot } from './components/MagidRoot';
 import { StoryErrorBoundary } from './components/StoryErrorBoundary';
 import { WelcomePage } from './components/WelcomePage';
 import { ServerLobbyPage } from './components/ServerLobbyPage';
+import { AddServerModal } from './components/AddServerModal';
+import { ServerInfoModal } from './components/ServerInfoModal';
 import { OptionsModal } from './components/OptionsModal';
 import { ServerStatsDashboard } from './components/ServerStatsDashboard';
 import { MenuHint, MenuToggle } from './components/MenuToggle';
@@ -13,7 +15,7 @@ import {
 } from './store/magidStore';
 import { useImpliedClasses } from './hooks/useImpliedClasses';
 import { useShortcuts } from './hooks/useShortcuts';
-import { PREF_KEYS, shortcutsEnabled } from './prefs/prefHelper';
+import { PREF_KEYS, shortcutsEnabled, type ServerEntry } from './prefs/prefHelper';
 import { DEFAULT_SERVER, normalizeServer, serverAllowed, storyAllowed } from './embed/options';
 import styles from './App.module.css';
 
@@ -39,6 +41,8 @@ export default function App() {
 
   const [showOptions, setShowOptions]        = useState(false);
   const [showStats, setShowStats]            = useState(false);
+  const [addingServer, setAddingServer]      = useState(false);
+  const [infoServer, setInfoServer]          = useState<ServerEntry | null>(null);
   const [focusOnUrl, setFocusOnUrl]          = useState(false);
   const [confirmEndSession, setConfirmEndSession] = useState(false);
   const [statusMsg, setStatusMsg]       = useState('');
@@ -124,7 +128,7 @@ export default function App() {
     else connect();
   };
 
-  // A remembered server (welcome page): connect to it.
+  // A server of the welcome page, remembered or just added: connect to it.
   const handleConnectTo = (url: string) => {
     if (!setBaseUrl(url)) return;
     prefs.set(PREF_KEYS.SERVER_ADDRESS, url);
@@ -186,7 +190,7 @@ export default function App() {
     toggleMenu: menuChanges ? () => changeMenu(reading ? 'expanded' : 'reading') : undefined,
     collapseMenu: menuChanges ? () => changeMenu('reading') : undefined,
     openOptions: chrome === 'full' ? () => handleOptions() : undefined,
-    dialogOpen: showOptions || showStats,
+    dialogOpen: showOptions || showStats || addingServer || !!infoServer,
   });
   const shortcuts = shortcutsEnabled(prefs);
   const status = connectivityBlockedError ? 'error' : connected ? 'online' : 'offline';
@@ -333,7 +337,8 @@ export default function App() {
               ? null
               : serverConnected
                 ? <ServerLobbyPage />
-                : <WelcomePage connectFunction={handleConnect} optionsFunction={() => handleOptions()} connectDisabled={connectDisabled}
+                : <WelcomePage connectFunction={handleConnect} connectDisabled={connectDisabled}
+                               onAddServer={() => setAddingServer(true)} onServerInfo={setInfoServer}
                                servers={welcomeServers()} serversFixed={serverFreedom !== 'open'}
                                connectTo={handleConnectTo} />}
       </main>
@@ -348,6 +353,13 @@ export default function App() {
           focusOnUrl={focusOnUrl}
         />
       )}
+
+      {addingServer && (
+        <AddServerModal connectDisabled={connectDisabled} onConnect={handleConnectTo}
+                        onClose={() => setAddingServer(false)} />
+      )}
+
+      {infoServer && <ServerInfoModal server={infoServer} onClose={() => setInfoServer(null)} />}
 
       {showStats && (
         <ServerStatsDashboard

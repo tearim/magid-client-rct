@@ -1,0 +1,32 @@
+/* What the client remembers about a server (the client lobby's Info). Colours from the theme's tokens only. */
+.address {
+  margin: 0;
+  font-family: var(--mg-font-mono);
+  font-size: var(--mg-fs-sm);
+  color: var(--mg-text);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.stories {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mg-space-2);
+}
+
+.story {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--mg-font-serif);
+  line-height: 1.3;
+  color: var(--mg-text-strong);
+  overflow-wrap: anywhere;
+}
+.file {
+  font-family: var(--mg-font-mono);
+  font-size: var(--mg-fs-xs);
+  color: var(--mg-text-muted);
+}
