@@ -236,7 +236,7 @@ export function ServerStatsDashboard({ baseUrl, onClose }: Props) {
                       <th>File reqs</th>
                       <th>Last active</th>
                       {extraSessionKeys.map((k) => <th key={k}>{k}</th>)}
-                      <th />
+                      <th><span className={styles.visuallyHidden}>Actions</span></th>
                     </tr>
                   </thead>
                   <tbody>
