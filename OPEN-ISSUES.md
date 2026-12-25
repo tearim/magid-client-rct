@@ -5,6 +5,13 @@ Agents add new findings here instead of fixing code they weren't asked to touch 
 Issues in the client core belong in its own repo's `OPEN-ISSUES.md` (`tearim/magid-client-core`).
 Delete an entry once it's resolved. Each entry: what's wrong, where, why it matters, and a suggested fix.
 
+## Accessibility
+
+### A1. Server Stats: an empty table header (2026-12-25)
+- `magid-app/src/components/ServerStatsDashboard.tsx:239`: the sessions table's last header cell (above the row buttons) is an empty `<th>` (axe-core:
+  `empty-table-header`). A screen reader announces the column without a name. Same in all three web sibling clients.
+- Fix idea: a visually hidden header text ("Actions"), the same in all three.
+
 ## Build / tooling
 
 ### B1. `npm run icons` overwrites the owner's icons (2026-12-17)

@@ -104,6 +104,7 @@ is below 3:1 on Cream; the ring makes it pass).
 |---|---|---|---|
 | Confirm / success | `#6cc48a` (9.6:1) | `#2b7a4b` (5.2:1) | Save, Arm, "done" text, confirm borders |
 | Danger text | `#ff5c72` (6.8:1) | `#c80024` (5.9:1) | error text, destructive labels |
+| Crimson text (`--mg-crimson-text`) | `#ff5c72` (6.6:1) | `#c80024` (5.9:1) | Crimson accents in text below 24px, e.g. the lobby's story count (added 2026-12-25) |
 | Action / link / focus / info | `#a9b8d4` (10.2:1) | `#4b5f82` (6.3:1) | links, focus ring, selected chips, "you" |
 | Warning text | `#facc15` (13.3:1) | `#4d3120` (11.6:1) + yellow icon | warnings |
 | Muted text | `#7a8eaf` (6.1:1) | `#5c6f8f` (5.0:1) | labels, hints, metadata |
