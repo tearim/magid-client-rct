@@ -15,7 +15,8 @@ A major design overhaul, bugfixes and new features (on `@magiden/client-core` 0.
 - **The Magid UI kit** (`magid-app/src/ui/magid-ui.css`, brief in [`magid-ui-kit.md`](magid-ui-kit.md)): light, dark
   and system themes (Options), the mem-cat logo, self-hosted fonts (also in embedded instances), icons and a web
   manifest. A story's own CSS still wins over the client's defaults.
-- **Two lobbies:** the client lobby (welcome page) lists the servers you connected to before; Connect lands in the
+- **Two lobbies:** the client lobby (welcome page) lists the servers you connected to before, the latest first and then
+  all by name; "add" connects to a new one, Info shows its address and the stories last played. Connect lands in the
   server lobby, which lists its stories (the default one, the last five played there, all of them), each with
   ▶ Begin. Options: Arm (set the story in the current session) and ▶ Begin (connect if needed, set it, start it).
 - **The header:** Restart story (was "Reset server"); Connect reads Refresh while there is a session.

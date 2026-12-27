@@ -17,6 +17,7 @@
   width: 100%;
   text-align: center;
 }
+.wide { max-width: 640px; }   /* two columns of cards with three buttons each */
 
 .logo {
   width: 240px;
@@ -53,8 +54,21 @@
   line-height: 1.5;
 }
 
-/* the client lobby: servers connected to before, each in its own quiet hue; a card's Connect shows on hover or
-   keyboard focus (always where there is no hover). Their stories are listed in the server lobby. */
+/* the client lobby: the server used last, then all of them by name, line by line in two columns (one on a phone). Each
+   has its own quiet hue; a card's buttons show on hover or keyboard focus (always where there is no hover). The
+   servers' stories are listed in the server lobby. */
+.section { width: 100%; display: flex; flex-direction: column; gap: var(--mg-space-2); }
+.sectionTitle {
+  margin: 0;
+  font-family: var(--mg-font-sans);
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: var(--mg-label-tracking);
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--mg-text-muted);
+}
+
 .servers {
   list-style: none;
   margin: 0;
@@ -64,6 +78,8 @@
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--mg-space-3);
 }
+.section .servers { grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); }
+.latest .servers { grid-template-columns: minmax(0, 1fr); }
 
 .server {
   display: flex;
@@ -87,6 +103,9 @@
   overflow-wrap: anywhere;
 }
 
+/* the latest server: one line, the buttons at its end where there is room */
+.latest .server { flex-flow: row wrap; align-items: center; justify-content: space-between; }
+
 /* the host: quiet at rest, a little larger and clearer on hover */
 .serverHost {
   font-family: var(--mg-font-mono);
@@ -94,6 +113,9 @@
   color: var(--mg-text-muted);
   transition: font-size var(--mg-dur-quick) var(--mg-ease), color var(--mg-dur-quick) var(--mg-ease);
 }
+/* under the name in the list, so that the names stand alone */
+.section:not(.latest) .serverHost { flex-basis: 100%; margin-top: 2px; }
+.section .serverHost { line-height: 1rem; }   /* the same at both sizes: a card doesn't grow on hover */
 .server:is(:hover, :focus-within) .serverHost { font-size: .8125rem; color: var(--t); }
 
 .actions {
