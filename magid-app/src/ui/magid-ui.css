@@ -434,6 +434,10 @@
   flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain;
   padding: 28px 32px;
   display: flex; flex-direction: column; gap: 14px;
+  /* what scrolls past the top or bottom edge fades out instead of being cut by the frame; the fade is no taller than
+     the smallest block padding (20px), so nothing is dimmed at either end of the scroll */
+  -webkit-mask-image: linear-gradient(transparent, #000 20px calc(100% - 20px), transparent);
+          mask-image: linear-gradient(transparent, #000 20px calc(100% - 20px), transparent);
 }
 /* gradient frame that respects the asymmetric radius */
 .mg-modal::before {
