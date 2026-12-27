@@ -313,9 +313,10 @@
 @supports (background: color-mix(in srgb, red, blue)) {
   .mg-menu-toggle--floating:not(:hover, :focus-visible) { background: color-mix(in srgb, var(--mg-surface) 80%, transparent); }
 }
-/* the status as a dot (::after is the hover corner's); none while online */
+/* the status as a dot (::after is the hover corner's); none while online. Top left, inset so that it is centred in the
+   curve the corner takes on hover (--mg-r-control-hover) */
 .mg-menu-toggle--floating::before {
-  content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%;
+  content: ""; position: absolute; top: 4px; left: 4px; width: 8px; height: 8px; border-radius: 50%;
   box-shadow: 0 0 0 1.5px var(--mg-dot-ring);
 }
 .mg-menu-toggle--floating[data-state="online"]::before  { display: none; }
